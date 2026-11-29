@@ -12,7 +12,7 @@ _Nightscout Clock (or NSClock) is an open-source product aimed at helping caregi
 
 **Website: [nsclock.app](https://nsclock.app/)**, where you can install the firmware from your browser and try every clock face in the simulator.
 
-> **About this fork:** the `graph-arrow-face` branch adds a **Graph, value and arrow** face, with a glucose graph, the value and the trend arrow on one screen. See [docs/graph-arrow-face](docs/graph-arrow-face/README.md) for pictures, the setting and how to install it, or [try the interactive preview](https://claude.ai/artifact/RaZojfXw5Qzmf7jxABbBFC).
+> **About this fork:** the `graph-arrow-face` branch adds a **Graph, value and arrow** face, with a glucose graph, the value and the trend arrow on one screen. See [docs/graph-arrow-face](docs/graph-arrow-face/README.md) for pictures and the setting, [docs/flashing-tc001.md](docs/flashing-tc001.md) for how to back up the clock and flash it over USB, or [try the interactive preview](https://claude.ai/artifact/RaZojfXw5Qzmf7jxABbBFC).
 >
 > <img src="docs/graph-arrow-face/rising.png" width="420" alt="The Graph, value and arrow face on the TC001 display">
 

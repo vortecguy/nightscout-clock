@@ -38,12 +38,12 @@ On the settings page, under **Clock faces**, the face has a **Graph span** setti
 This face is on the `graph-arrow-face` branch of this fork and not in an official Nightscout Clock release, so it has to be built and flashed over USB:
 
 1. Set up PlatformIO as described in [CONTRIBUTING.md](../../CONTRIBUTING.md).
-2. Check out this branch, then build and flash the firmware and the file system (`scripts/build.sh --all --upload`). Flashing replaces your settings, so save a backup under **WiFi & system → Backup and restore** first and restore it afterwards.
+2. Check out this branch, then build and flash the firmware and the file system (`scripts/build.sh --all --upload`). [Flashing a Ulanzi TC001 over USB](../flashing-tc001.md) walks through every step, including a backup of the original firmware and copying settings to a second clock. Flashing replaces your settings, so save a backup under **WiFi & system → Backup and restore** first and restore it afterwards.
 3. In the settings, turn on **Graph, value and arrow** under **Clock faces** and pick it as the default face if you like.
 
 ## Hardware
 
-The [Ulanzi TC001 Smart Pixel Clock](https://www.amazon.com/dp/B0CXX91TY5) (about $42). Back up its original firmware before replacing it, as described in the main README.
+The [Ulanzi TC001 Smart Pixel Clock](https://www.amazon.com/dp/B0CXX91TY5) (about $42). Back up its original firmware before replacing it, as described in [Flashing a Ulanzi TC001 over USB](../flashing-tc001.md#1-back-up-the-original-firmware).
 
 ## Images
 
