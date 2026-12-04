@@ -13,8 +13,15 @@ int getAverageValueForPeriod(
 
     long sum = 0;
     int count = 0;
+    int errorCount = 0;
     for (const GlucoseReading& reading : readings) {
         if (reading.epoch >= toEpoch && reading.epoch < fromEpoch) {
+            // A value outside 1-401 is a sensor error code, not glucose: averaged in, it would
+            // draw a false low.
+            if (reading.sgv < 1 || reading.sgv > 401) {
+                errorCount++;
+                continue;
+            }
             sum += reading.sgv;
             count++;
         }
@@ -24,6 +31,9 @@ int getAverageValueForPeriod(
 
     if (count > 0) {
         average = sum / count;
+    } else if (errorCount > 0) {
+        // Only error codes: 0, which no glucose range holds, so the column shows as no data.
+        average = 0;
     }
 
 #ifdef DEBUG_DISPLAY
@@ -118,8 +128,13 @@ void BGDisplayFaceGraphBase::showGraph(
                 color = getBandColor(BG_LEVEL::URGENT_LOW);
                 break;
             default:
+                // No usable value (a sensor error code outside every range): a dotted gray line, every
+                // other column, so it can't be taken for urgent-low readings on the same row.
                 y = 7;
                 color = COLOR_GRAY;
+                if ((x_position + length - 1 - i) % 2 != 0) {
+                    continue;
+                }
                 break;
         }
 
