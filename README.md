@@ -12,7 +12,7 @@ _Nightscout Clock (or NSClock) is an open-source product aimed at helping caregi
 
 **Website: [nsclock.app](https://nsclock.app/)**, where you can install the firmware from your browser and try every clock face in the simulator.
 
-> **About this fork:** the `graph-arrow-face` branch adds a **Graph, value and arrow** face, with a glucose graph, the value and the trend arrow on one screen. See [docs/graph-arrow-face](docs/graph-arrow-face/README.md) for pictures and the setting, [docs/flashing-tc001.md](docs/flashing-tc001.md) for how to back up the clock and flash it over USB, or [try the interactive preview](https://claude.ai/artifact/RaZojfXw5Qzmf7jxABbBFC).
+> **About this fork:** the `graph-arrow-face` branch adds a **Graph, value and arrow** face, with a glucose graph, the value and the trend arrow on one screen. With Nightscout or Gluroo as the data source, it also marks boluses and carbs on the graph and shows insulin on board with the time. See [docs/graph-arrow-face](docs/graph-arrow-face/README.md) for pictures and the settings, [docs/flashing-tc001.md](docs/flashing-tc001.md) for how to back up the clock and flash it over USB, or [try the interactive preview](https://claude.ai/artifact/RaZojfXw5Qzmf7jxABbBFC).
 >
 > <img src="docs/graph-arrow-face/rising.png" width="420" alt="The Graph, value and arrow face on the TC001 display">
 
@@ -195,6 +195,12 @@ A smiley, the value in rainbow digits, and the trend arrow. The smiley takes the
 
 The clock's battery level as a bar and a percentage, and the time since the clock started, in minutes, hours or days. It shows no glucose. Off by default; turn it on in the Clock faces card. Contributed by [@adamecker](https://github.com/adamecker).
 
+##### Graph, value and arrow
+
+<img width="768" alt="Graph, value and arrow" src="docs/images/faces/graph_arrow.png" />
+
+A glucose graph of 1, 2 or 3 hours, the value and the 5 × 5 trend arrow, with age dots under the value. With a Nightscout or Gluroo data source, boluses hang from the top of the graph in blue and carbs rise from the bottom in orange, and for 3 seconds of every 15 the face shows the time and the insulin on board. See [docs/graph-arrow-face](docs/graph-arrow-face/README.md). Off by default; turn it on in the Clock faces card.
+
 #### Active clock faces
 
 The Web UI's Clock faces card selects which faces are active. All of them except Battery and uptime are active out of the box; turning off the ones you never use shortens what the left and right buttons move between, and the default face is chosen among the active ones.
@@ -284,6 +290,7 @@ High, low, and urgent-low alarms each have their own threshold, snooze duration,
   - Simple clock face (value and trend arrow)
   - Full-width glucose graph
   - Graph, value and trend indicator
+  - Graph, value and arrow, with boluses, carbs and insulin on board from Nightscout or Gluroo
   - BIG DIGITS, with age dots and an optional color for a late reading
   - Value, trend and delta
   - Clock and BG value (timezone is set in the clock's web interface)

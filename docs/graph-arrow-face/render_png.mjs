@@ -10,8 +10,8 @@ const [, , htmlPath, outDir] = process.argv;
 const js = fs.readFileSync(htmlPath, "utf8").split("<script>")[1].split("</script>")[0];
 const logic = js.slice(js.indexOf("const W = 32"), js.indexOf("  function draw("));
 const data = js.slice(js.indexOf("  // Example data"), js.indexOf("  let spanHours"));
-const { existingFace, proposedFace, scenarios, W, H } =
-  new Function(logic + data + "\nreturn { existingFace, proposedFace, scenarios, W, H };")();
+const { existingFace, proposedFace, withTreatments, iobScreen, scenarios, treatmentScenarios, W, H } =
+  new Function(logic + data + "\nreturn { existingFace, proposedFace, withTreatments, iobScreen, scenarios, treatmentScenarios, W, H };")();
 
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const BG = [17, 19, 22], OFF = [34, 37, 42];
@@ -74,3 +74,12 @@ save("layout", paint([{ f: r.f, bars: [
 // Built-in "Graph and BG" (top) against the new face (bottom), same readings.
 const s = byName("Rising");
 save("compare", paint([{ f: existingFace(s).f }, { f: proposedFace(s, 2).f }]));
+
+// Boluses, carbs and insulin on board (Nightscout or Gluroo source), and sensor error codes.
+const byTreatment = n => treatmentScenarios.find(s => s.name.startsWith(n));
+for (const [file, name] of [["treatments-meal", "Meal"], ["treatments-auto", "Automatic"], ["no-data", "Sensor"]]) {
+  const s = byTreatment(name);
+  save(file, paint([{ f: withTreatments(proposedFace(s, 2), s.treatments).f }]));
+}
+save("iob", paint([{ f: iobScreen("12:55", 3.4).f }]));
+save("iob-unavailable", paint([{ f: iobScreen("12:55", null).f }]));

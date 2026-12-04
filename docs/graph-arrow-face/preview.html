@@ -93,7 +93,7 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
       <a class="linkbtn primary" href="https://github.com/vortecguy/nightscout-clock/tree/graph-arrow-face" target="_blank" rel="noopener">Code on GitHub</a>
       <a class="linkbtn" href="https://www.amazon.com/dp/B0CXX91TY5" target="_blank" rel="noopener">Ulanzi TC001 on Amazon</a>
     </div>
-    <p class="lede">A new clock face for <a href="https://github.com/ktomy/nightscout-clock" target="_blank" rel="noopener">Nightscout Clock</a>, now built and running on a Ulanzi TC001 with Dexcom Share. This page draws the TC001's 32 × 8 display pixel for pixel, with the firmware's own 3 × 5 digits, 5 × 5 trend arrows and default range colors. Readings below are made-up examples.</p>
+    <p class="lede">A new clock face for <a href="https://github.com/ktomy/nightscout-clock" target="_blank" rel="noopener">Nightscout Clock</a>, built and running on a Ulanzi TC001. With a Nightscout or Gluroo source it also marks boluses and carbs on the graph and shows insulin on board. This page draws the TC001's 32 × 8 display pixel for pixel, with the firmware's own 3 × 5 digits, 5 × 5 trend arrows and default range colors. Readings below are made-up examples.</p>
   </header>
 
   <section class="hero" aria-labelledby="layout-h">
@@ -124,15 +124,36 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
     <div id="scenarios" class="rows"></div>
   </section>
 
+  <section class="rows" aria-labelledby="tr-h">
+    <div class="row-head" style="padding:0 2px"><h2 id="tr-h">Boluses, carbs and insulin on board</h2></div>
+    <p>With Nightscout or Gluroo as the data source, the face also reads the last 6 hours of treatments. Boluses hang from the top of the graph in blue, longer for larger doses; a pump's automatic boluses are single dimmer dots. Carbs rise from the bottom in orange, longer for more grams. A column with only sensor error codes shows a dotted gray line, so it can't be taken for low readings.</p>
+    <div class="legend">
+      <span style="--c:#4da6ff">bolus · 1–3 rows: under 2 U, under 5 U, more</span>
+      <span style="--c:#2f6fb0">automatic bolus</span>
+      <span style="--c:#ffa040">carbs · 1–3 rows: under 20 g, under 50 g, more</span>
+      <span style="--c:#a5a5a5">no glucose (dotted)</span>
+    </div>
+    <div class="row"><div id="treatments" class="pair"></div></div>
+    <div class="row">
+      <div class="row-head"><h3>Insulin on board, with the time</h3><span class="meta">3 seconds of every 15</span></div>
+      <p>Every 15 seconds the face shows the time and the insulin on board for 3 seconds, <code>0.0U</code> included. IOB counts boluses on the same exponential curve Loop and oref use (peak at 75 minutes, duration 3 to 6 hours), not basal. <code>--</code> means the treatments could not be read in the last 15 minutes.</p>
+      <div class="pair">
+        <figure><div class="device"><canvas id="iob1"></canvas></div><figcaption><b>IOB screen</b> · 12:55, 3.4 U on board</figcaption></figure>
+        <figure><div class="device"><canvas id="iob2"></canvas></div><figcaption><b>Treatments unavailable</b> · the request failed</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
   <section class="notes" aria-label="About the face">
     <div class="note">
       <h2>Status</h2>
-      <p>Built from Nightscout Clock 1.3.5 and running on a TC001, reading Dexcom Share. The face is called <b>Graph, value and arrow</b> and has a <b>Graph span</b> setting of 1, 2 or 3 hours under Clock faces.</p>
+      <p>Built from Nightscout Clock 1.3.5 and running on a TC001 with Dexcom Share and with Gluroo. The face is called <b>Graph, value and arrow</b>. Its settings under Clock faces: <b>Graph span</b> (1, 2 or 3 hours), <b>Boluses and carbs</b> and <b>Insulin on board</b> (on or off), and <b>Insulin duration</b> (3 to 6 hours).</p>
     </div>
     <div class="note">
       <h2>How it works</h2>
       <ul>
-        <li>A ~40-line face that reuses the firmware's own graph, value and arrow drawing.</li>
+        <li>A small face that reuses the firmware's own graph, value and arrow drawing.</li>
+        <li>Treatments come from the Nightscout API (<code>/api/v1/treatments</code>), which Gluroo also serves, with each new reading and at least every 5 minutes.</li>
         <li>Each graph column averages the readings in its slice of the span, and never covers less than 5 minutes, so there are no gaps between Dexcom readings.</li>
         <li>The settings page preview shows it too.</li>
       </ul>
@@ -143,6 +164,8 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
         <li>With a 3-digit value the graph has 14 columns; a 2-digit value leaves 18.</li>
         <li>The arrow takes 4 more columns than the built-in face's trend bar.</li>
         <li>mmol/L values like <code>6.2</code> fit the same space.</li>
+        <li>A graph column covers about 8 minutes at the 2-hour span, so treatment marks show roughly when, and two close together share a column.</li>
+        <li>Dexcom Share and LibreLinkUp have no treatments; the marks and the IOB screen need a Nightscout-style source.</li>
       </ul>
     </div>
   </section>
@@ -184,6 +207,9 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
     FLAT:[0x20,0x10,0xF8,0x10,0x20], FORTY_FIVE_DOWN:[0x80,0x40,0x28,0x18,0x38], SINGLE_DOWN:[0x20,0x20,0xA8,0x70,0x20],
     DOUBLE_DOWN:[0x50,0x50,0x50,0xF8,0x50], OLD:[0x88,0x50,0x20,0x50,0x88]
   };
+  DIG.U = [0xA0,0xA0,0xA0,0xA0,0xE0]; DIG["-"] = [0x00,0x00,0xE0,0x00,0x00];
+  // Treatments (Nightscout or Gluroo source): boluses #4DA6FF, automatic boluses #2F6FB0, carbs #FFA040.
+  const T = { insulin: "#4da6ff", auto: "#2f6fb0", carbs: "#ffa040" };
 
   function level(v) {
     if (v <= LIM.urgLow) return "urgLow";
@@ -234,8 +260,11 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
         if (age <= 180 && age >= i * w && age < (i + 1) * w) vals.push(v);
       });
       if (!vals.length) continue;
-      const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-      px(f, x0 + cols - 1 - i, graphY(avg), levelColor[level(avg)]);
+      const x = x0 + cols - 1 - i, ok = vals.filter(v => v >= 1 && v <= 401);
+      // Only sensor error codes: a dotted gray line on the bottom row, every other column.
+      if (!ok.length) { if (x % 2 === 0) px(f, x, 7, C.gray); continue; }
+      const avg = Math.round(ok.reduce((a, b) => a + b, 0) / ok.length);
+      px(f, x, graphY(avg), levelColor[level(avg)]);
     }
   }
   // The new face's span: the setting, but never less than 5 minutes per column.
@@ -276,6 +305,30 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
     bitmap(f, 27, 1, s.old ? ARROW.OLD : ARROW[s.trend], 5, s.old ? C.gray : C.white);
     timer(f, valueX - 1, W - valueX + 1, s.minsAgo, s.old);
     return { f, gw, valueX, tw, span };
+  }
+
+  // Boluses hang from the top row (1-3 rows by dose, an automatic bolus one dimmer dot), carbs rise from
+  // the bottom row (1-3 rows by grams), in the graph column of their time. The glucose line wins where
+  // they meet. Treatments: [{ ago: minutes, u: units, auto: true, g: grams }].
+  function withTreatments(r, treatments) {
+    const w = r.span / r.gw;
+    for (const t of treatments) {
+      const i = t.ago <= 0 ? 0 : Math.floor((t.ago * 60 - 1) / (w * 60));
+      if (i >= r.gw) continue;
+      const x = r.gw - 1 - i, put = (y, c) => { if (!r.f[y][x]) r.f[y][x] = c; };
+      if (t.u) { const n = t.auto || t.u < 2 ? 1 : t.u < 5 ? 2 : 3; for (let y = 0; y < n; y++) put(y, t.auto ? T.auto : T.insulin); }
+      if (t.g) { const n = t.g < 20 ? 1 : t.g < 50 ? 2 : 3; for (let y = 0; y < n; y++) put(7 - y, T.carbs); }
+    }
+    return r;
+  }
+  // The IOB screen, 3 s of every 15: the time in white, insulin on board in blue at the right edge,
+  // or "--" in the old-data color when the treatments could not be read.
+  function iobScreen(time, iob) {
+    const f = blank(); const [h, m] = time.split(":");
+    text(f, 0, 1, h, C.white); px(f, 8, 2, C.white); px(f, 8, 4, C.white); text(f, 10, 1, m, C.white);
+    const v = iob == null ? "--" : iob.toFixed(1) + (iob < 9.95 ? "U" : "");
+    text(f, 32 - textWidth(v), 1, v, iob == null ? C.gray : T.insulin);
+    return { f };
   }
 
   function draw(canvas, frame, opts = {}) {
@@ -328,6 +381,21 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
       readings: series(i => 125 + 8 * Math.sin(i / 4)).slice(0, -1).concat(131) },
   ];
 
+  const treatmentScenarios = [
+    { name: "Meal bolus and carbs", meta: "4.5 U and 45 g an hour ago", value: 168, trend: "FORTY_FIVE_UP", minsAgo: 1,
+      readings: series((i, a) => a > 12 ? 108 + 5 * Math.sin(i / 3) : 108 + (12 - a) * 5).slice(0, -1).concat(168),
+      treatments: [{ ago: 62, u: 4.5, g: 45 }] },
+    { name: "Automatic boluses while high", meta: "6.2 U and 60 g, then three small automatic boluses", value: 196, trend: "FLAT", minsAgo: 2,
+      readings: series((i, a) => 150 + Math.min(46, (41 - a) * 1.6) + 4 * Math.sin(i / 2)).slice(0, -1).concat(196),
+      treatments: [{ ago: 95, u: 6.2, g: 60 }, { ago: 45, u: 0.4, auto: true }, { ago: 25, u: 0.5, auto: true }, { ago: 10, u: 0.6, auto: true }] },
+    { name: "Snack, small correction", meta: "15 g 40 min ago, 1.5 U before that", value: 96, trend: "FLAT", minsAgo: 3,
+      readings: series(i => 100 + 6 * Math.sin(i / 4)).slice(0, -1).concat(96),
+      treatments: [{ ago: 40, g: 15 }, { ago: 105, u: 1.5 }] },
+    { name: "Sensor error codes", meta: "no glucose for about 50 minutes", value: 120, trend: "FLAT", minsAgo: 2,
+      readings: series((i, a) => a >= 10 && a <= 20 ? 0 : 120 + 4 * Math.sin(i / 3)).slice(0, -1).concat(120),
+      treatments: [] },
+  ];
+
   let spanHours = 2;
   const host = document.getElementById("scenarios");
   const fmtSpan = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
@@ -350,6 +418,14 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
       const [c1, c2] = row.querySelectorAll("canvas");
       draw(c1, ex.f, { cell: 14 }); draw(c2, pr.f, { cell: 14 });
     });
+    const th = document.getElementById("treatments"); th.textContent = "";
+    treatmentScenarios.forEach(s => {
+      const fig = document.createElement("figure");
+      fig.innerHTML = `<div class="device"><canvas></canvas></div><figcaption><b>${s.name}</b> · ${s.meta}</figcaption>`;
+      th.appendChild(fig);
+      draw(fig.querySelector("canvas"), withTreatments(proposedFace(s, spanHours), s.treatments).f, { cell: 14 });
+    });
+    [["iob1", 3.4], ["iob2", null]].forEach(([id, v]) => draw(document.getElementById(id), iobScreen("12:55", v).f, { cell: 14 }));
     const sample = scenarios[1], p = proposedFace(sample, spanHours);
     draw(document.getElementById("ruler"), p.f, { cell: 30, ruler: true, zones: [
       { from: 0, to: p.gw - 1, label: `graph · ${p.gw} cols · ${fmtSpan(p.span)}` },
