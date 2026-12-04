@@ -13,7 +13,13 @@ public:
     bool hasNewData(unsigned long long epochToCompare);
     const GlucoseReadings& getGlucoseData();
 
+    const TreatmentBuffer* getTreatments() const { return hasTreatments ? &treatments : nullptr; }
+    bool readsTreatments() const { return expectsTreatments; }
+
     GlucoseReadings readings;
+    TreatmentBuffer treatments;
+    bool hasTreatments = false;
+    bool expectsTreatments = false;
 };
 
 extern BGSourceManager_& bgSourceManager;

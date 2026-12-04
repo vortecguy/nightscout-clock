@@ -45,9 +45,13 @@ struct DragonFaceSettings {
     ANIMATION_SPEED speed = ANIMATION_SPEED::NORMAL;
 };
 
-// Graph, value and arrow face: how many hours of readings the graph spans.
+// Graph, value and arrow face: how many hours of readings the graph spans, and, with a Nightscout
+// source, the boluses and carbs marked on it and a short insulin-on-board screen.
 struct GraphArrowFaceSettings {
     int span_hours = 2;
+    bool treatments = true;
+    bool iob_screen = true;
+    int insulin_hours = 5;
 };
 
 class Settings {

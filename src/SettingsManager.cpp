@@ -301,6 +301,12 @@ bool SettingsManager_::loadSettingsFromFile() {
     // Graph, value and arrow face: 1 to 3 hours, the readings the clock keeps.
     const int spanHours = (*doc)["face_graph_arrow"]["span_hours"] | 2;
     settings.face_graph_arrow.span_hours = spanHours >= 1 && spanHours <= 3 ? spanHours : 2;
+    settings.face_graph_arrow.treatments =
+        (*doc)["face_graph_arrow"]["treatments"].as<String>() != "off";
+    settings.face_graph_arrow.iob_screen =
+        (*doc)["face_graph_arrow"]["iob_screen"].as<String>() != "off";
+    const int insulinHours = (*doc)["face_graph_arrow"]["insulin_hours"] | 5;
+    settings.face_graph_arrow.insulin_hours = insulinHours >= 3 && insulinHours <= 6 ? insulinHours : 5;
 
     // Web interface authentication
     settings.web_auth_enable = (*doc)["web_auth_enable"].as<bool>();
@@ -502,6 +508,9 @@ bool SettingsManager_::saveSettingsToFile() {
 
     // Graph, value and arrow face
     (*doc)["face_graph_arrow"]["span_hours"] = settings.face_graph_arrow.span_hours;
+    (*doc)["face_graph_arrow"]["treatments"] = settings.face_graph_arrow.treatments ? "on" : "off";
+    (*doc)["face_graph_arrow"]["iob_screen"] = settings.face_graph_arrow.iob_screen ? "on" : "off";
+    (*doc)["face_graph_arrow"]["insulin_hours"] = settings.face_graph_arrow.insulin_hours;
 
     // Web interface authentication
     (*doc)["web_auth_enable"] = settings.web_auth_enable;

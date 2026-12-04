@@ -2,6 +2,8 @@
 
 #include <Arduino.h>
 
+#include "BGSourceManager.h"
+#include "ServerManager.h"
 #include "globals.h"
 
 namespace {
@@ -14,9 +16,64 @@ const int16_t VALUE_RIGHT = ARROW_X;
 // Readings come every 5 minutes; a column narrower than that would leave gaps in the graph.
 const uint16_t MIN_MINUTES_PER_COLUMN = 5;
 
+// RGB565: boluses and IOB #4DA6FF, automatic boluses #2F6FB0, carbs #FFA040.
+const uint16_t COLOR_INSULIN = 0x4D3F;
+const uint16_t COLOR_INSULIN_AUTO = 0x2B76;
+const uint16_t COLOR_CARBS = 0xFD08;
+
 }  // namespace
 
+bool BGDisplayFaceGraphArrow::needsFrequentRefresh() const { return showsIobScreen(); }
+
+bool BGDisplayFaceGraphArrow::showsIobScreen() const {
+    return SettingsManager.settings.face_graph_arrow.iob_screen && bgSourceManager.readsTreatments();
+}
+
+// The time in white on the left, so the clock stays a clock, and insulin on board in blue on the right:
+// "2.3U", "0.0U" included. "--" in the old-data color when the treatments could not be read in the
+// last 15 minutes, so a failing request shows instead of a stale or missing figure.
+void BGDisplayFaceGraphArrow::showIobScreen() const {
+    tm timeinfo = ServerManager.getTimezonedTime();
+    if (SettingsManager.settings.time_format == TIME_FORMAT::HOURS_12) {
+        timeinfo.tm_hour = timeinfo.tm_hour % 12 == 0 ? 12 : timeinfo.tm_hour % 12;
+    }
+    char hour[3], minute[3];
+    snprintf(hour, sizeof hour, "%02d", timeinfo.tm_hour);
+    snprintf(minute, sizeof minute, "%02d", timeinfo.tm_min);
+    DisplayManager.setFont(FONT_TYPE::MEDIUM);
+    DisplayManager.setTextColor(COLOR_WHITE);
+    // Hours in columns 0-6, the colon in 8, minutes in 10-16.
+    DisplayManager.printText(0, 6, hour, TEXT_ALIGNMENT::LEFT, 2);
+    DisplayManager.drawPixel(8, 2, COLOR_WHITE);
+    DisplayManager.drawPixel(8, 4, COLOR_WHITE);
+    DisplayManager.printText(10, 6, minute, TEXT_ALIGNMENT::LEFT, 2);
+
+    const TreatmentBuffer* treatments = bgSourceManager.getTreatments();
+    String text = "--";
+    uint16_t color = getDataOldColor();
+    if (treatments) {
+        const int iob =
+            iobCenti(*treatments, time(NULL), SettingsManager.settings.face_graph_arrow.insulin_hours * 60);
+        char value[8];
+        formatIob(iob, value, sizeof value);
+        text = value;
+        // From 10 units the value needs the unit's columns.
+        if (iob < 995) {
+            text += "U";
+        }
+        color = COLOR_INSULIN;
+    }
+    DisplayManager.setTextColor(color);
+    // Right-aligned to the edge: every glyph's advance includes one blank column after it.
+    DisplayManager.printText(MATRIX_WIDTH + 1, 6, text.c_str(), TEXT_ALIGNMENT::RIGHT, 1);
+}
+
 void BGDisplayFaceGraphArrow::showReadings(const GlucoseReadings& readings, bool dataIsOld) const {
+    if (showsIobScreen() && iobScreenPhase(millis())) {
+        showIobScreen();
+        return;
+    }
+
     const GlucoseReading lastReading = readings.back();
     const String printableReading = getPrintableReading(lastReading.sgv);
 
@@ -31,6 +88,11 @@ void BGDisplayFaceGraphArrow::showReadings(const GlucoseReadings& readings, bool
         if (minutesToShow < graphWidth * MIN_MINUTES_PER_COLUMN) {
             minutesToShow = graphWidth * MIN_MINUTES_PER_COLUMN;
         }
+        // The markers go first, so the glucose line draws over them where they meet.
+        const TreatmentBuffer* treatments = bgSourceManager.getTreatments();
+        if (treatments && SettingsManager.settings.face_graph_arrow.treatments) {
+            showTreatments(*treatments, graphWidth, minutesToShow);
+        }
         showGraph(0, graphWidth, minutesToShow, readings);
     }
 
@@ -38,4 +100,26 @@ void BGDisplayFaceGraphArrow::showReadings(const GlucoseReadings& readings, bool
     showTrendArrow(lastReading, ARROW_X, 1, dataIsOld);
     // Age dots on the bottom row, under the value and the arrow.
     drawTimerBlocks(lastReading, MATRIX_WIDTH - graphWidth, graphWidth, 7);
+}
+
+// Boluses hang from the top row, carbs rise from the bottom row, in the column of the time given.
+void BGDisplayFaceGraphArrow::showTreatments(
+    const TreatmentBuffer& treatments, int16_t graphWidth, uint16_t minutesToShow) const {
+    const int64_t secondsPerColumn = (minutesToShow * 60) / graphWidth;
+    const int64_t now = time(NULL);
+    for (size_t i = 0; i < treatments.size(); i++) {
+        const Treatment& t = treatments[i];
+        const int column = graphColumnForAge(now - t.epoch, secondsPerColumn, graphWidth);
+        if (column < 0) {
+            continue;
+        }
+        const uint8_t x = graphWidth - 1 - column;
+        const uint16_t bolusColor = t.automatic ? COLOR_INSULIN_AUTO : COLOR_INSULIN;
+        for (int row = 0; row < bolusMarkerRows(t); row++) {
+            DisplayManager.drawPixel(x, row, bolusColor);
+        }
+        for (int row = 0; row < carbMarkerRows(t); row++) {
+            DisplayManager.drawPixel(x, MATRIX_HEIGHT - 1 - row, COLOR_CARBS);
+        }
+    }
 }

@@ -144,6 +144,8 @@ const MANE_MODES = [["still", "Still"], ["moving", "Moving"]]
 const MANE_FLOWS = [["down", "Top to bottom"], ["back", "Colors scroll back"], ["run", "Light runs along the bands"]]
 const ANIMATION_SPEEDS = [["calm", "Calm"], ["normal", "Normal"], ["lively", "Lively"]]
 const GRAPH_SPANS = [[1, "1 hour"], [2, "2 hours"], [3, "3 hours"]]
+const ON_OFF = [["on", "On"], ["off", "Off"]]
+const INSULIN_HOURS = [[3, "3 h"], [4, "4 h"], [5, "5 h"], [6, "6 h"]]
 // No glucose colors, which would read as a glucose state, and no gray, which is dark at the lowest brightness.
 const DARK_VALUE_COLORS = [["white", "White"], ["cyan", "Cyan"], ["blue", "Blue"], ["magenta", "Magenta"]]
 const CYCLE_INTERVALS = [[10, "10 s"], [30, "30 s"], [60, "1 min"], [120, "2 min"], [180, "3 min"], [300, "5 min"]]
@@ -529,6 +531,7 @@ const KEY_OPTIONS = {
     data_source: SOURCES, dexcom_server: DEXCOM_SERVERS, librelinkup_region: LLU_REGIONS, units: UNITS, data_old_color: OLD_DATA_COLORS,
     face_cycle_interval_seconds: CYCLE_INTERVALS, time_format: TIME_FORMATS, alarm_repeat_interval_seconds: REPEATS, additional_wifi_type: WIFI_TYPES,
     default_face: FACES.map(f => [f.id]), inactive_faces: FACES.map(f => [f.id]), "face_graph_arrow.span_hours": GRAPH_SPANS,
+    "face_graph_arrow.treatments": ON_OFF, "face_graph_arrow.iob_screen": ON_OFF, "face_graph_arrow.insulin_hours": INSULIN_HOURS,
     brightness_level: [...Array.from({ length: 10 }, (_, i) => [i + 1]), ...BRIGHTNESS_MODES.filter(m => m[2] != null).map(m => [m[2]])],
     ...Object.fromEntries(ALARMS.map(a => [`alarm_${a.t}_snooze_interval`, SNOOZES])),
 }

@@ -536,6 +536,8 @@ void ServerManager_::setupWebServer(IPAddress ip) {
         jsonResponse += toString(bgSourceManager.getCurrentSourceType());
         jsonResponse += "\", \"bgSourceStatus\": \"";
         jsonResponse += bgSourceManager.getSourceStatus();
+        jsonResponse += "\", \"treatmentsStatus\": \"";
+        jsonResponse += bgSourceManager.getTreatmentsStatus();
         jsonResponse += "\", \"sgv\": ";
         // This runs in the web server task, so it reads the main loop's snapshot, not the list.
         auto latest = bgSourceManager.getLatestReading();

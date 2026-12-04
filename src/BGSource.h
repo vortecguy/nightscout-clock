@@ -10,6 +10,7 @@
 #include "DisplayManager.h"
 #include "GlucoseReadingBuffer.h"
 #include "ServerManager.h"
+#include "Treatments.h"
 #include "enums.h"
 #include "globals.h"
 
@@ -43,6 +44,13 @@ public:
     virtual bool hasNewData(unsigned long long epochToCompare);
     virtual const GlucoseReadings& getGlucoseData() const;
     virtual String getStatus() const { return status; }
+    // Boluses and carbs, for sources that have them; null when the source has none, or its last
+    // successful update is too old to trust for insulin on board.
+    const TreatmentBuffer* getTreatments() const;
+    // Whether this source reads treatments with the current settings (Nightscout, full API).
+    virtual bool readsTreatments() const { return false; }
+    // The last treatments request, for /api/status: "not_read", "ok", "http_<code>" or "invalid_response".
+    String getTreatmentsStatus() const { return treatmentsStatus; }
 
 protected:
     HTTPClient* client;
@@ -50,6 +58,10 @@ protected:
     unsigned long long lastCallAttemptEpoch = 0;
     bool firstConnectionSuccess = false;
     GlucoseReadings glucoseReadings;
+    TreatmentBuffer treatments;
+    // When the treatments were last read successfully; 0 for never.
+    unsigned long long treatmentsEpoch = 0;
+    String treatmentsStatus = "not_read";
     // Requests the readings newer than the newest in `readings` and adds them.
     virtual void updateReadings(GlucoseReadings& readings) = 0;
     BG_TREND parseDirection(String directionInput);

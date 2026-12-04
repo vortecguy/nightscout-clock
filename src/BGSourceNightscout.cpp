@@ -12,7 +12,102 @@ void BGSourceNightscout::updateReadings(GlucoseReadings& readings) {
     auto apiKey = SettingsManager.settings.nightscout_api_key;
     bool simplifiedApi = SettingsManager.settings.nightscout_simplified_api;
 
+    const unsigned long long newestBefore = readings.empty() ? 0 : readings.back().epoch;
     updateReadings(baseUrl, apiKey, simplifiedApi, readings);
+
+    // Treatments with each new reading, and at least every 5 minutes. The simplified API (xDrip+
+    // Open Web Service and similar) has none.
+    const bool newReading = !readings.empty() && readings.back().epoch != newestBefore;
+    const unsigned long long now = ServerManager.getUtcEpoch();
+    if (readsTreatments() && firstConnectionSuccess &&
+        (newReading || now >= lastTreatmentsAttemptEpoch + 5 * 60)) {
+        lastTreatmentsAttemptEpoch = now;
+        updateTreatments(baseUrl, apiKey);
+    }
+}
+
+bool BGSourceNightscout::readsTreatments() const {
+    const auto& face = SettingsManager.settings.face_graph_arrow;
+    return (face.treatments || face.iob_screen) && !SettingsManager.settings.nightscout_simplified_api;
+}
+
+void BGSourceNightscout::updateTreatments(String baseUrl, String apiKey) {
+    const unsigned long long now = ServerManager.getUtcEpoch();
+    const time_t since = static_cast<time_t>(now - TREATMENT_SECONDS);
+    struct tm sinceTm;
+    gmtime_r(&since, &sinceTm);
+    char sinceIso[24];
+    strftime(sinceIso, sizeof sinceIso, "%Y-%m-%dT%H:%M:%SZ", &sinceTm);
+
+    LCBUrl url;
+    if (!url.setUrl(
+            baseUrl + "api/v1/treatments.json?find[created_at][$gte]=" + sinceIso +
+            "&count=" + String(MAX_TREATMENTS))) {
+        return;
+    }
+
+    // HTTP/1.0 has no chunked encoding, so the response can be parsed straight from the connection
+    // without holding the whole body in memory.
+    client->useHTTP10(true);
+    const int responseCode = initiateCall(url, url.getScheme() == "https", apiKey);
+    if (responseCode != HTTP_CODE_OK) {
+        DEBUG_PRINTF("Error getting treatments %d\n", responseCode);
+        treatmentsStatus = "http_" + String(responseCode);
+        client->end();
+        client->useHTTP10(false);
+        return;
+    }
+
+    JsonDocument filter;
+    filter[0]["created_at"] = true;
+    filter[0]["mills"] = true;
+    filter[0]["date"] = true;
+    filter[0]["insulin"] = true;
+    filter[0]["carbs"] = true;
+    filter[0]["eventType"] = true;
+    filter[0]["automatic"] = true;
+    JsonDocument doc;
+    ReadBufferingStream bufferedStream(client->getStream(), 64);
+    const DeserializationError error =
+        deserializeJson(doc, bufferedStream, DeserializationOption::Filter(filter));
+    client->end();
+    client->useHTTP10(false);
+    if (error || !doc.is<JsonArray>()) {
+        DEBUG_PRINTF("Error reading treatments: %s\n", error.c_str());
+        treatmentsStatus = "invalid_response";
+        return;
+    }
+
+    TreatmentBuffer fresh;
+    for (JsonObject item : doc.as<JsonArray>()) {
+        Treatment t;
+        // Nightscout gives `mills` or `date` in milliseconds; Gluroo and older uploaders only `created_at`.
+        const long long mills = item["mills"] | 0LL;
+        const long long date = item["date"] | 0LL;
+        t.epoch = mills > 1000000000000LL   ? mills / 1000
+                  : date > 1000000000000LL ? date / 1000
+                                           : parseIsoTime(item["created_at"] | "");
+        if (t.epoch == 0) {
+            continue;
+        }
+        const float units = item["insulin"] | 0.0f;
+        const float grams = item["carbs"] | 0.0f;
+        if (units > 0 && units < 100) {
+            t.insulinCenti = static_cast<uint16_t>(lroundf(units * 100));
+        }
+        if (grams > 0 && grams < 1000) {
+            t.carbs = static_cast<uint16_t>(lroundf(grams));
+        }
+        const char* eventType = item["eventType"] | "";
+        t.automatic = (item["automatic"] | false) || strstr(eventType, "Automatic") != nullptr ||
+                      strstr(eventType, "SMB") != nullptr;
+        fresh.add(t);
+    }
+    // The source is the record: a treatment deleted there disappears here too.
+    treatments = fresh;
+    treatmentsEpoch = now;
+    treatmentsStatus = "ok";
+    DEBUG_PRINTF("Treatments: %u in the last 6 hours\n", static_cast<unsigned>(treatments.size()));
 }
 
 void BGSourceNightscout::updateReadings(

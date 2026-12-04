@@ -79,6 +79,25 @@ EMSCRIPTEN_KEEPALIVE void emu_show_readings(const char* json) {
     bgDisplayManager.showData(bgSourceManager.readings);
 }
 
+// Boluses and carbs as JSON [[epoch, units, grams, automatic], ...], as a Nightscout source's
+// treatments; an empty array means none were read, as after a failed request.
+EMSCRIPTEN_KEEPALIVE void emu_show_treatments(const char* json) {
+    JsonDocument doc;
+    deserializeJson(doc, json);
+    bgSourceManager.treatments.clear();
+    for (JsonArray row : doc.as<JsonArray>()) {
+        Treatment t;
+        t.epoch = row[0].as<long long>();
+        t.insulinCenti = static_cast<uint16_t>(lroundf(row[1].as<float>() * 100));
+        t.carbs = static_cast<uint16_t>(row[2].as<int>());
+        t.automatic = row[3].as<bool>();
+        bgSourceManager.treatments.add(t);
+    }
+    bgSourceManager.expectsTreatments = true;
+    bgSourceManager.hasTreatments = doc.as<JsonArray>().size() > 0;
+    bgDisplayManager.maybeRrefreshScreen(true);
+}
+
 // One pass of loop() after `elapsedMs`.
 EMSCRIPTEN_KEEPALIVE void emu_loop(double elapsedMs) {
     emuAdvanceMillis(elapsedMs);

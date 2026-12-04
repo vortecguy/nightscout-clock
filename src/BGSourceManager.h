@@ -25,6 +25,10 @@ public:
     GlucoseReading getLatestReading() const { return latestReading; }
     BG_SOURCE getCurrentSourceType() const { return currentSourceType; }
     BGSource* getSource() const { return bgSource; }
+    // Boluses and carbs from the source, or null; see BGSource::getTreatments.
+    const TreatmentBuffer* getTreatments() const { return bgSource ? bgSource->getTreatments() : nullptr; }
+    bool readsTreatments() const { return bgSource && bgSource->readsTreatments(); }
+    String getTreatmentsStatus() const { return bgSource ? bgSource->getTreatmentsStatus() : "not_read"; }
     String getSourceStatus() const { return (bgSource) ? bgSource->getStatus() : "unknown"; }
 
 private:

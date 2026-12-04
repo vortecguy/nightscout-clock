@@ -107,6 +107,15 @@ bool BGSource::hasNewData(unsigned long long epochToCompare) {
 
 const GlucoseReadings& BGSource::getGlucoseData() const { return glucoseReadings; }
 
+const TreatmentBuffer* BGSource::getTreatments() const {
+    // Treatments are read about every 5 minutes; after 15 without a successful read, IOB is unknown.
+    const unsigned long long now = ServerManager.getUtcEpoch();
+    if (treatmentsEpoch == 0 || now > treatmentsEpoch + 15 * 60) {
+        return nullptr;
+    }
+    return &treatments;
+}
+
 BG_TREND BGSource::parseDirection(String directionInput) {
     auto direction = directionInput;
     direction.toLowerCase();

@@ -96,7 +96,10 @@
         "speed": "normal"
     },
     "face_graph_arrow": {
-        "span_hours": 2
+        "span_hours": 2,
+        "treatments": "on",
+        "iob_screen": "on",
+        "insulin_hours": 5
     },
     "web_auth_enable": false,
     "web_auth_password": ""
