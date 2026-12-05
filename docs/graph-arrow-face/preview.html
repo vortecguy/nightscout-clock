@@ -136,10 +136,10 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
     <div class="row"><div id="treatments" class="pair"></div></div>
     <div class="row">
       <div class="row-head"><h3>Insulin on board, with the time</h3><span class="meta">3 seconds of every 15</span></div>
-      <p>Every 15 seconds the face shows the time and the insulin on board for 3 seconds, <code>0.0U</code> included. IOB counts boluses on the same exponential curve Loop and oref use (peak at 75 minutes, duration 3 to 6 hours), not basal. <code>--</code> means the treatments could not be read in the last 15 minutes.</p>
+      <p>Every 15 seconds the face shows the time and the insulin on board for 3 seconds, <code>0.0U</code> included. The IOB is the source's own figure, so the clock shows the same number as the app: Gluroo's, or the one Loop, AAPS or OpenAPS posts to Nightscout. Only when the source gives none does the clock work it out from the boluses (exponential curve, peak at 75 minutes, duration 3 to 6 hours). <code>--</code> means IOB could not be read in the last 15 minutes.</p>
       <div class="pair">
         <figure><div class="device"><canvas id="iob1"></canvas></div><figcaption><b>IOB screen</b> · 12:55, 3.4 U on board</figcaption></figure>
-        <figure><div class="device"><canvas id="iob2"></canvas></div><figcaption><b>Treatments unavailable</b> · the request failed</figcaption></figure>
+        <figure><div class="device"><canvas id="iob2"></canvas></div><figcaption><b>IOB unavailable</b> · not read in 15 minutes</figcaption></figure>
       </div>
     </div>
   </section>
@@ -147,7 +147,7 @@ code { font: 0.86em var(--font-mono); background: color-mix(in srgb, var(--line)
   <section class="notes" aria-label="About the face">
     <div class="note">
       <h2>Status</h2>
-      <p>Built from Nightscout Clock 1.3.5 and running on a TC001 with Dexcom Share and with Gluroo. The face is called <b>Graph, value and arrow</b>. Its settings under Clock faces: <b>Graph span</b> (1, 2 or 3 hours), <b>Boluses and carbs</b> and <b>Insulin on board</b> (on or off), and <b>Insulin duration</b> (3 to 6 hours).</p>
+      <p>Built from Nightscout Clock 1.3.5 and running on a TC001 with Dexcom Share and with Gluroo. The face is called <b>Graph, value and arrow</b>. Its settings under Clock faces: <b>Graph span</b> (1, 2 or 3 hours), <b>Boluses and carbs</b> and <b>Insulin on board</b> (on or off), and <b>Insulin duration</b> (3 to 6 hours, used only when the source gives no IOB).</p>
     </div>
     <div class="note">
       <h2>How it works</h2>

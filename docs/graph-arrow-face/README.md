@@ -44,7 +44,7 @@ With **Nightscout** as the data source, which is also how Gluroo connects, the f
 
 ### Insulin on board, with the time
 
-| IOB screen | Treatments unavailable |
+| IOB screen | IOB unavailable |
 |---|---|
 | <img src="iob.png" width="380" alt="12:55 in white and 3.4U in blue"> | <img src="iob-unavailable.png" width="380" alt="12:55 in white and two gray dashes"> |
 
