@@ -494,9 +494,9 @@ function graphArrowSettings() {
         field("face_graph_arrow_treatments", "Boluses and carbs", segmented("face_graph_arrow", ON_OFF, { prop: "treatments", label: "Boluses and carbs" }),
             "With Nightscout or Gluroo as the data source: boluses hang from the top of the graph in blue, longer for larger doses, automatic boluses as one dimmer dot; carbs rise from the bottom in orange."),
         field("face_graph_arrow_iob_screen", "Insulin on board", segmented("face_graph_arrow", ON_OFF, { prop: "iob_screen", label: "Insulin on board" }),
-            "For 3 seconds every 15, shows the time and the insulin on board from the boluses, in blue (0.0U included). Basal is not counted. \"--\" means the boluses could not be read in the last 15 minutes."),
+            "For 3 seconds every 15, shows the time and the insulin on board in blue (0.0U included). The IOB is the source's own: Gluroo's, or a Loop, AAPS or OpenAPS figure from Nightscout. \"--\" means it could not be read in the last 15 minutes."),
         field("face_graph_arrow_insulin_hours", "Insulin duration", segmented("face_graph_arrow", INSULIN_HOURS, { numeric: true, prop: "insulin_hours", label: "Insulin duration" }),
-            "How long a bolus counts toward IOB. Match your pump or app; Control-IQ uses 5 hours."))
+            "Only used when the source gives no IOB of its own: the clock then works it out from the boluses, counting each for this long."))
 }
 
 function raceCarSettings() {

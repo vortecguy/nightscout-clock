@@ -29,6 +29,7 @@ public:
     const TreatmentBuffer* getTreatments() const { return bgSource ? bgSource->getTreatments() : nullptr; }
     bool readsTreatments() const { return bgSource && bgSource->readsTreatments(); }
     String getTreatmentsStatus() const { return bgSource ? bgSource->getTreatmentsStatus() : "not_read"; }
+    int getSourceIobCenti() const { return bgSource ? bgSource->getSourceIobCenti() : -1; }
     String getSourceStatus() const { return (bgSource) ? bgSource->getStatus() : "unknown"; }
 
 private:

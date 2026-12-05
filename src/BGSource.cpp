@@ -107,9 +107,19 @@ bool BGSource::hasNewData(unsigned long long epochToCompare) {
 
 const GlucoseReadings& BGSource::getGlucoseData() const { return glucoseReadings; }
 
+int BGSource::getSourceIobCenti() const {
+    const unsigned long long now = time(nullptr);
+    if (sourceIobEpoch == 0 || now > sourceIobEpoch + 15 * 60) {
+        return -1;
+    }
+    return sourceIobCenti;
+}
+
 const TreatmentBuffer* BGSource::getTreatments() const {
     // Treatments are read about every 5 minutes; after 15 without a successful read, IOB is unknown.
-    const unsigned long long now = ServerManager.getUtcEpoch();
+    // time() rather than getUtcEpoch(): that waits up to 5 s while the clock is still unset, which
+    // would trip the watchdog when /api/treatments calls this from the web server task.
+    const unsigned long long now = time(nullptr);
     if (treatmentsEpoch == 0 || now > treatmentsEpoch + 15 * 60) {
         return nullptr;
     }

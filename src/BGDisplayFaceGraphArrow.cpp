@@ -48,12 +48,16 @@ void BGDisplayFaceGraphArrow::showIobScreen() const {
     DisplayManager.drawPixel(8, 4, COLOR_WHITE);
     DisplayManager.printText(10, 6, minute, TEXT_ALIGNMENT::LEFT, 2);
 
+    // The source's own figure (Gluroo's, a loop's), so the clock agrees with it; worked out from the
+    // boluses only when the source gives none.
     const TreatmentBuffer* treatments = bgSourceManager.getTreatments();
+    int iob = bgSourceManager.getSourceIobCenti();
+    if (iob < 0 && treatments) {
+        iob = iobCenti(*treatments, time(NULL), SettingsManager.settings.face_graph_arrow.insulin_hours * 60);
+    }
     String text = "--";
     uint16_t color = getDataOldColor();
-    if (treatments) {
-        const int iob =
-            iobCenti(*treatments, time(NULL), SettingsManager.settings.face_graph_arrow.insulin_hours * 60);
+    if (iob >= 0) {
         char value[8];
         formatIob(iob, value, sizeof value);
         text = value;

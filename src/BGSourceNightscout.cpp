@@ -23,6 +23,53 @@ void BGSourceNightscout::updateReadings(GlucoseReadings& readings) {
         (newReading || now >= lastTreatmentsAttemptEpoch + 5 * 60)) {
         lastTreatmentsAttemptEpoch = now;
         updateTreatments(baseUrl, apiKey);
+        updateSourceIob(baseUrl, apiKey);
+    }
+}
+
+void BGSourceNightscout::updateSourceIob(String baseUrl, String apiKey) {
+    LCBUrl url;
+    if (!url.setUrl(baseUrl + "api/v1/devicestatus.json?count=1")) {
+        return;
+    }
+    client->useHTTP10(true);
+    const int responseCode = initiateCall(url, url.getScheme() == "https", apiKey);
+    if (responseCode != HTTP_CODE_OK) {
+        DEBUG_PRINTF("Error getting device status %d\n", responseCode);
+        client->end();
+        client->useHTTP10(false);
+        return;
+    }
+    JsonDocument filter;
+    filter[0]["glurooIob"] = true;
+    filter[0]["openaps"]["iob"]["iob"] = true;
+    filter[0]["loop"]["iob"]["iob"] = true;
+    filter[0]["pump"]["iob"]["iob"] = true;
+    filter[0]["pump"]["iob"]["bolusiob"] = true;
+    JsonDocument doc;
+    ReadBufferingStream bufferedStream(client->getStream(), 64);
+    const DeserializationError error =
+        deserializeJson(doc, bufferedStream, DeserializationOption::Filter(filter));
+    client->end();
+    client->useHTTP10(false);
+    if (error || !doc.is<JsonArray>() || doc.as<JsonArray>().size() == 0) {
+        return;
+    }
+    JsonObject status = doc[0];
+    // Gluroo's own figure first; then a closed loop's, which counts basal too; then a pump's.
+    JsonVariant candidates[] = {
+        status["glurooIob"], status["loop"]["iob"]["iob"], status["openaps"]["iob"]["iob"],
+        status["pump"]["iob"]["iob"], status["pump"]["iob"]["bolusiob"]};
+    for (JsonVariant v : candidates) {
+        if (v.is<float>()) {
+            const float units = v.as<float>();
+            if (units > -50 && units < 100) {
+                // Below 0 (a closed loop's suspended basal) shows as 0.0.
+                sourceIobCenti = units > 0 ? static_cast<int>(lroundf(units * 100)) : 0;
+                sourceIobEpoch = ServerManager.getUtcEpoch();
+                return;
+            }
+        }
     }
 }
 

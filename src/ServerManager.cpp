@@ -554,6 +554,43 @@ void ServerManager_::setupWebServer(IPAddress ip) {
         request->send(200, "application/json", jsonResponse);
     });
 
+    // The boluses and carbs the clock read, and the insulin on board it works out from them, so the
+    // figure can be checked against the source's. Health data, but it never leaves the home network.
+    ws->on("/api/treatments", HTTP_GET, [](AsyncWebServerRequest* request) {
+        const TreatmentBuffer* current = bgSourceManager.getTreatments();
+        // A copy, so a fetch replacing the list in the main loop meanwhile can't change it mid-read.
+        TreatmentBuffer list;
+        if (current != nullptr) {
+            list = *current;
+        }
+        const int64_t now = time(NULL);
+        const int durationMin = SettingsManager.settings.face_graph_arrow.insulin_hours * 60;
+        String json = "{\"status\": \"";
+        json += bgSourceManager.getTreatmentsStatus();
+        json += "\", \"now\": " + String((long)now);
+        json += ", \"insulinHours\": " + String(SettingsManager.settings.face_graph_arrow.insulin_hours);
+        json += ", \"iob\": " + String(iobCenti(list, now, durationMin) / 100.0f, 2);
+        json += ", \"treatments\": [";
+        for (size_t i = 0; i < list.size(); i++) {
+            const Treatment& t = list[i];
+            json += i ? ", " : "";
+            json += "{\"minutesAgo\": " + String((long)((now - t.epoch) / 60));
+            json += ", \"epoch\": " + String((long)t.epoch);
+            json += ", \"insulin\": " + String(t.insulinCenti / 100.0f, 2);
+            json += ", \"carbs\": " + String(t.carbs);
+            json += ", \"automatic\": ";
+            json += t.automatic ? "true" : "false";
+            json += ", \"active\": ";
+            json += String(t.insulinCenti * insulinRemaining((now - t.epoch) / 60.0f, durationMin) / 100.0f, 2);
+            json += "}";
+        }
+        json += "], \"sourceIob\": ";
+        const int sourceIob = bgSourceManager.getSourceIobCenti();
+        json += sourceIob >= 0 ? String(sourceIob / 100.0f, 2) : String("null");
+        json += "}";
+        request->send(200, "application/json", json);
+    });
+
 #ifdef DEBUG
     // Download the in-memory debug log buffer (see LogBuffer). Requires
     // authentication, same as /api/save, since logs may contain network

@@ -51,6 +51,9 @@ public:
     virtual bool readsTreatments() const { return false; }
     // The last treatments request, for /api/status: "not_read", "ok", "http_<code>" or "invalid_response".
     String getTreatmentsStatus() const { return treatmentsStatus; }
+    // The source's own insulin on board in units x 100, or -1 when it gives none or the last one is
+    // over 15 minutes old.
+    int getSourceIobCenti() const;
 
 protected:
     HTTPClient* client;
@@ -59,6 +62,8 @@ protected:
     bool firstConnectionSuccess = false;
     GlucoseReadings glucoseReadings;
     TreatmentBuffer treatments;
+    int sourceIobCenti = -1;
+    unsigned long long sourceIobEpoch = 0;
     // When the treatments were last read successfully; 0 for never.
     unsigned long long treatmentsEpoch = 0;
     String treatmentsStatus = "not_read";

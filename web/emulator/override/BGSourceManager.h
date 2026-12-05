@@ -15,6 +15,7 @@ public:
 
     const TreatmentBuffer* getTreatments() const { return hasTreatments ? &treatments : nullptr; }
     bool readsTreatments() const { return expectsTreatments; }
+    int getSourceIobCenti() const { return -1; }
 
     GlucoseReadings readings;
     TreatmentBuffer treatments;

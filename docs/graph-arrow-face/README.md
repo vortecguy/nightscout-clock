@@ -48,7 +48,7 @@ With **Nightscout** as the data source, which is also how Gluroo connects, the f
 |---|---|
 | <img src="iob.png" width="380" alt="12:55 in white and 3.4U in blue"> | <img src="iob-unavailable.png" width="380" alt="12:55 in white and two gray dashes"> |
 
-For 3 seconds of every 15, the face shows the time in white and the insulin on board in blue, `0.0U` included, so the clock stays a clock. IOB counts boluses on the exponential insulin curve Loop and oref use, with the activity peak at 75 minutes and the **Insulin duration** setting as its length. Basal is not counted, so the figure can differ from the one in a pump or app that counts it. `--` in the old-data color means the treatments could not be read in the last 15 minutes. The clock's `/api/status` reports the last request as `treatmentsStatus`: `ok`, `http_<code>`, `invalid_response` or `not_read`.
+For 3 seconds of every 15, the face shows the time in white and the insulin on board in blue, `0.0U` included, so the clock stays a clock. The IOB is the source's own figure, so the clock shows the same number as the app and its insulin settings stay in one place. The clock reads it from the latest Nightscout device status: Gluroo's `glurooIob`, else the IOB a Loop, AAPS/OpenAPS or pump uploader posts. Only when the source gives none does the clock work IOB out from the boluses itself, on the exponential insulin curve Loop and oref use (activity peak at 75 minutes, **Insulin duration** as its length, basal not counted). `--` in the old-data color means neither could be read in the last 15 minutes. The clock's `/api/status` reports the last request as `treatmentsStatus`: `ok`, `http_<code>`, `invalid_response` or `not_read`. `/api/treatments` lists the boluses and carbs it read, the source's IOB (`sourceIob`) and the one worked out from the boluses (`iob`), to compare.
 
 ### Using Gluroo as the data source
 
@@ -80,7 +80,7 @@ On the settings page, under **Clock faces**, while the face is active:
 | Insulin on board | On or off | On |
 | Insulin duration | 3, 4, 5 or 6 hours | 5 |
 
-Each graph column averages the readings in its share of the span. A column never covers less than 5 minutes, so a short span never leaves gaps between Dexcom readings. With a 3-digit value, 1 hour shows 70 minutes. Match the insulin duration to your pump or app; Control-IQ uses 5 hours.
+Each graph column averages the readings in its share of the span. A column never covers less than 5 minutes, so a short span never leaves gaps between Dexcom readings. With a 3-digit value, 1 hour shows 70 minutes. The insulin duration only matters when the source gives no IOB of its own; then match it to your pump or app.
 
 ## Installing
 
