@@ -17,6 +17,7 @@
 #include "time.h"
 #include <esp_heap_caps.h>
 
+#include "FirmwareUpdate.h"
 #include "TlsMemory.h"
 
 static const char* resetReasonName(esp_reset_reason_t reason) {
@@ -597,6 +598,8 @@ void ServerManager_::setupWebServer(IPAddress ip) {
         jsonResponse += String(BATTERY_RAW);
         jsonResponse += ", \"minFreeHeap\": ";
         jsonResponse += String(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
+        jsonResponse += ", \"firmware\": ";
+        jsonResponse += FirmwareUpdate::statusJson();
         jsonResponse += "}";
         request->send(200, "application/json", jsonResponse);
     });
@@ -734,6 +737,10 @@ void ServerManager_::setupWebServer(IPAddress ip) {
             return;
         }
         request->send(LittleFS, CONFIG_JSON, "application/json");
+    });
+
+    FirmwareUpdate::registerRoutes(ws, [this](AsyncWebServerRequest* request) {
+        return !isWebAuthEnabled() || isRequestAuthenticated(request);
     });
 
     addStaticFileHandler();

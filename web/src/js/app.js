@@ -331,36 +331,31 @@ async function loadTimezones() {
 }
 
 /**
- * Compare dotted numeric versions component by component, treating missing parts as zero.
- * @param {string} a - First dotted numeric version.
- * @param {string} b - Version to compare against.
- * @returns {number} Negative if a is older, zero if equal, positive if newer.
- */
-function compareVersions(a, b) {
-    const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number)
-    for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0)
-    return 0
-}
-
-/**
- * Read the clock's version and fetch the latest version from GitHub with a five-second timeout.
+ * Read the clock's firmware and this fork's newest release (the feed the clock's /update page uses),
+ * with a five-second timeout. Releases are compared by build number.
  * Compare them and update the version labels and update link or status message.
  * @returns {Promise<void>}
  */
 async function loadVersions() {
     const v = ui.versions
-    v.current = (await api.version().catch(() => "")).trim()
+    let fw = null
+    try { fw = await (await fetch("/api/firmware", { cache: "no-store" })).json() } catch (e) { fw = null }
+    v.current = fw ? `${fw.version} build ${fw.build}` : (await api.version().catch(() => "")).trim()
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), 5000)
+    let latest = null
     try {
-        const res = await fetch("https://raw.githubusercontent.com/ktomy/nightscout-clock/refs/heads/main/data/version.txt?" + Date.now(), { cache: "no-store", signal: ctrl.signal })
-        v.latest = res.ok ? (await res.text()).trim() : ""
+        if (fw) {
+            const res = await fetch(fw.feed + "latest.json?t=" + Date.now(), { cache: "no-store", signal: ctrl.signal })
+            latest = res.ok ? await res.json() : null
+        }
     } catch (e) {
-        v.latest = ""
+        latest = null
     } finally {
         clearTimeout(timer)
     }
-    v.update = !!(v.latest && v.current && compareVersions(v.current, v.latest) < 0)
+    v.latest = latest ? `${latest.version} build ${latest.build}` : ""
+    v.update = !!(fw && latest && latest.build > fw.build)
     v.status = !v.current ? "Could not read the current version." : !v.latest ? "Could not check for updates." : v.update ? "" : "You are using the latest version."
     /**
      * Update a version label if its element currently exists in the page.

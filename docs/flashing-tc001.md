@@ -63,7 +63,7 @@ The images go to these addresses:
 | `partitions.bin` | `0x8000` |
 | `boot_app0.bin` | `0xe000` |
 | `firmware.bin` | `0x10000` |
-| `littlefs.bin` | `0x210000` |
+| `littlefs.bin` | `0x390000` |
 
 `boot_app0.bin` comes with the ESP32 Arduino core. PlatformIO keeps it at `~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin`.
 
@@ -74,7 +74,7 @@ esptool --port PORT --baud 115200 --chip esp32 write-flash \
   0x8000 $B/partitions.bin \
   0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
   0x10000 $B/firmware.bin \
-  0x210000 $B/littlefs.bin
+  0x390000 $B/littlefs.bin
 ```
 
 Writing at 115200 is reliable, and esptool checks each part after writing it ("Hash of data verified"). The full flash takes about two minutes.
@@ -105,7 +105,7 @@ To set up a second clock the same as one you already have, either:
   open("littlefs-with-settings.bin", "wb").write(bytes(fs.context.buffer))
   ```
 
-  Flash `littlefs-with-settings.bin` at `0x210000` in place of `littlefs.bin`.
+  Flash `littlefs-with-settings.bin` at `0x390000` in place of `littlefs.bin`.
 
 Before copying, check that the first clock doesn't use a static IP address, a custom MAC address or a custom hostname. Two clocks with the same values would conflict on your network. If it does, change those values in the file first.
 
@@ -116,6 +116,21 @@ The settings file holds your Wi-Fi and data source passwords. Keep it private an
 ### Choosing the face
 
 Under **Clock faces**, turn on **Graph, value and arrow** and pick it as the default face if you like. See [graph-arrow-face](graph-arrow-face/README.md).
+
+## Updating over WiFi
+
+From build 1 of this fork on, the flash has two program slots, so later versions install over WiFi without a cable. Open `http://CLOCK-IP/update`:
+
+- **Download and install** fetches the newest release from this fork's feed (`https://vortecguy.github.io/nightscout-clock/firmware/latest.json`) when it is newer than the clock's build.
+- **Install a file** takes an update file you picked, `nightscout-clock-<version>-b<N>-update.bin` from a release or `.pio/build/ulanzi/firmware.bin` from your own build. The page turns away the complete USB image, compressed files and firmware for other devices.
+
+If the settings are locked with a web password, unlock them on the settings page first. The clock shows `UPD` and the percentage while it writes, then restarts into the new version. The settings stay.
+
+A new version is **on trial** until it has read glucose and run for 2 minutes. If it crashes before then, or has read no glucose within 10 minutes, the clock goes back to the version it had, and the update page says so. A data source that is down for those 10 minutes therefore also undoes an update; install it again once the source is back.
+
+Only the firmware is updated this way. Changes to the settings pages, which live on the file system, still need a USB flash of `littlefs.bin`, as does a clock flashed before build 1 (one slot, and the file system at `0x210000`): flash the complete image once, carrying the settings over as in [step 4](#copying-settings-from-another-clock).
+
+Releases are made with `scripts/fork_release.sh` (after counting `FIRMWARE_BUILD` up in `src/globals.h`) and published with `scripts/fork_publish.sh <N>`, which makes the GitHub release and updates the feed on the `gh-pages` branch.
 
 ## Going back to the original firmware
 

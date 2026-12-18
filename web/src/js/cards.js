@@ -1352,10 +1352,9 @@ async function downloadDebugLogs() {
 function versionStatusNodes() {
     const v = ui.versions
     if (v.update) {
-        return [el("a", { href: "https://nsclock.app/#install", target: "_blank", rel: "noopener noreferrer" }, `Update to ${v.latest}`), " · ",
-            el("a", { href: "https://github.com/ktomy/nightscout-clock/tree/main?tab=readme-ov-file#changes", target: "_blank", rel: "noopener noreferrer" }, "Changes")]
+        return [el("a", { href: "/update" }, `Update to ${v.latest}`)]
     }
-    return [v.status || "Checking for updates…"]
+    return [v.status || "Checking for updates…", " · ", el("a", { href: "/update" }, "Firmware update")]
 }
 
 // ---------- tabs ----------

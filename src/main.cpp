@@ -6,6 +6,7 @@
 #include "BGDisplayManager.h"
 #include "BGSourceManager.h"
 #include "DisplayManager.h"
+#include "FirmwareUpdate.h"
 #include "PeripheryManager.h"
 #include "ServerManager.h"
 #include "SettingsManager.h"
@@ -119,6 +120,21 @@ void loop() {
 #endif
 
     ServerManager.tick();
+    FirmwareUpdate::tick();
+
+    // While new firmware is written, the screen shows how far it is and the data sources wait.
+    if (FirmwareUpdate::busy()) {
+        static int shown = -1;
+        if (FirmwareUpdate::progress() != shown) {
+            shown = FirmwareUpdate::progress();
+            DisplayManager.clearMatrix();
+            DisplayManager.setTextColor(COLOR_WHITE);
+            DisplayManager.printText(0, 6, ("UPD " + String(shown) + "%").c_str(), TEXT_ALIGNMENT::CENTER, 2);
+            DisplayManager.update();
+        }
+        DisplayManager.tick();
+        return;
+    }
 
     if (ServerManager.isConnected) {
         bgSourceManager.tick();

@@ -1,5 +1,8 @@
-nvs,      data, nvs,     36K,     20K,
-otadata,  data, ota,     56K,     8K,
-app0,     app,  ota_0,   64K,     2M,
-# app1,     app,  ota_1,   ,        1M, # disabling OTA while we are not using it for now
-spiffs,   data, spiffs,  ,        1M,
+# Two program slots, so new firmware can be installed over WiFi (src/FirmwareUpdate.h) while the
+# running one stays as a fallback, and the web pages and settings after them.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x5000
+otadata,  data, ota,     0xe000,   0x2000
+app0,     app,  ota_0,   0x10000,  0x1C0000
+app1,     app,  ota_1,   0x1D0000, 0x1C0000
+spiffs,   data, spiffs,  0x390000, 0x70000

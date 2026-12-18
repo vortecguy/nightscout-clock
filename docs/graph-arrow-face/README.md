@@ -50,6 +50,15 @@ With **Nightscout** as the data source, which is also how Gluroo connects, the f
 
 For 3 seconds of every 15, the face shows the time in white and the insulin on board in blue, `0.0U` included, so the clock stays a clock. The IOB is the source's own figure, so the clock shows the same number as the app and its insulin settings stay in one place. The clock reads it from the latest Nightscout device status: Gluroo's `glurooIob`, else the IOB a Loop, AAPS/OpenAPS or pump uploader posts. Only when the source gives none does the clock work IOB out from the boluses itself, on the exponential insulin curve Loop and oref use (activity peak at 75 minutes, **Insulin duration** as its length, basal not counted). `--` in the old-data color means neither could be read in the last 15 minutes. The clock's `/api/status` reports the last request as `treatmentsStatus`: `ok`, `http_<code>`, `invalid_response` or `not_read`. `/api/treatments` lists the boluses and carbs it read, the source's IOB (`sourceIob`) and the one worked out from the boluses (`iob`), to compare.
 
+### When the pump's data stops arriving
+
+With a looping pump, the phone uploads a Temp Basal at least every 30 minutes and each bolus as it happens. When the phone is out of reach, only the CGM's readings still arrive, and the IOB is the last figure the app worked out. After **45 minutes** with neither a Temp Basal nor a bolus, the face:
+
+- draws a faint dark-blue line along the top row of the graph, from the last pump data to now (across the whole graph when that is older than the graph shows);
+- shows the IOB in the old-data color instead of blue.
+
+The glucose value stays as it is, because the CGM's readings are still current. With no Temp Basal or bolus at all in the last day, the clock takes it that there is no pump and shows neither. `/api/treatments` reports `pumpLink` (`connected`, `lost` or `none`) and `pumpMinutesAgo`.
+
 ### Using Gluroo as the data source
 
 On the settings page, under **Glucose**:
@@ -84,11 +93,12 @@ Each graph column averages the readings in its share of the span. A column never
 
 ## Installing
 
-This face is on the `graph-arrow-face` branch of this fork and not in an official Nightscout Clock release, so it has to be built and flashed over USB:
+This face is in this fork's own releases ([Releases](https://github.com/vortecguy/nightscout-clock/releases), tags `arrow-b<N>`), not in an official Nightscout Clock release.
 
-1. Set up PlatformIO as described in [CONTRIBUTING.md](../../CONTRIBUTING.md).
-2. Check out this branch, then build and flash the firmware and the file system (`scripts/build.sh --all --upload`). [Flashing a Ulanzi TC001 over USB](../flashing-tc001.md) walks through every step, including a backup of the original firmware and copying settings to a second clock. Flashing replaces your settings, so save a backup under **WiFi & system → Backup and restore** first and restore it afterwards.
-3. In the settings, turn on **Graph, value and arrow** under **Clock faces** and pick it as the default face if you like.
+- **The first time**, write the release's complete image (`nightscout-clock-…-full.bin`) at address `0x0` over USB, or build it yourself. [Flashing a Ulanzi TC001 over USB](../flashing-tc001.md) walks through every step, including a backup of the original firmware and carrying settings over. Flashing replaces your settings, so save a backup under **WiFi & system → Backup and restore** first and restore it afterwards.
+- **After that, update over WiFi** at `http://CLOCK-IP/update` (also linked from **WiFi & system → Version**). **Download and install** fetches the newest release; **Install a file** takes a `…-update.bin` you picked. The settings are kept. See [Updating over WiFi](../flashing-tc001.md#updating-over-wifi).
+
+Then, in the settings, turn on **Graph, value and arrow** under **Clock faces** and pick it as the default face if you like.
 
 ## Hardware
 
