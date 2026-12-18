@@ -74,6 +74,8 @@ void BGDisplayFaceGraphArrow::showIobScreen() const {
         }
         color = currentPumpLink() == PumpLink::LOST ? getDataOldColor() : COLOR_INSULIN;
     }
+    // In a dark room the gray would not light at all and the screen would show only the time.
+    color = visibleAt(color, DisplayManager.getBrightness());
     DisplayManager.setTextColor(color);
     // Right-aligned to the edge: every glyph's advance includes one blank column after it.
     DisplayManager.printText(MATRIX_WIDTH + 1, 6, text.c_str(), TEXT_ALIGNMENT::RIGHT, 1);
@@ -146,7 +148,9 @@ void BGDisplayFaceGraphArrow::showPumpLost(int16_t graphWidth, uint16_t minutesT
     const int column = graphColumnForAge(age, secondsPerColumn, graphWidth);
     // The column holding the last pump data stays dark; the line starts after it.
     const int16_t firstX = column < 0 ? 0 : graphWidth - column;
+    // Faint by design, but never so faint that a dark room hides it.
+    const uint16_t color = visibleAt(COLOR_PUMP_LOST, DisplayManager.getBrightness());
     for (int16_t x = firstX; x < graphWidth; x++) {
-        DisplayManager.drawPixel(x, 0, COLOR_PUMP_LOST);
+        DisplayManager.drawPixel(x, 0, color);
     }
 }

@@ -152,8 +152,20 @@ static void pumpLinkStates() {
     assert(pumpLink(now - 24 * 3600 - 1, now) == PumpLink::NONE);
 }
 
+static void dimColorsStayVisible() {
+    assert(fullStrength(0) == 0);
+    assert(fullStrength(0xFFFF) == 0xFFFF);
+    assert(fullStrength(0xA514) == 0xFFFF);  // gray -> white
+    assert(fullStrength(0x0089) == 0x01DF);  // #001048 -> #0070F8, the same blue at full strength
+    assert(fullStrength(0x001F) == 0x001F);
+    assert(visibleAt(0xA514, 1) == 0xFFFF);
+    assert(visibleAt(0xA514, 19) == 0xFFFF);
+    assert(visibleAt(0xA514, 20) == 0xA514);
+}
+
 int main() {
     pumpLinkStates();
+    dimColorsStayVisible();
     keepsTimeOrderAndReplacesSameKind();
     dropsTheOldestWhenFull();
     insulinCurve();

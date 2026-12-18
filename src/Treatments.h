@@ -216,6 +216,28 @@ inline PumpLink pumpLink(int64_t lastPumpEpoch, int64_t now) {
     return now - lastPumpEpoch > PUMP_LOST_SECONDS ? PumpLink::LOST : PumpLink::CONNECTED;
 }
 
+// Below this brightness a dim color (the gray IOB, the faint pump line) scales down to nothing on the
+// LEDs, while full colors still light; measured at brightness 1 in a dark room.
+constexpr uint8_t DIM_COLORS_VANISH_BELOW = 20;
+
+// An RGB565 color raised to full strength with its hue kept, so it still lights at a low brightness:
+// gray becomes white, dark blue becomes blue. Black stays black.
+inline uint16_t fullStrength(uint16_t c) {
+    const unsigned r = c >> 11, g = (c >> 5) & 0x3F, b = c & 0x1F;
+    // On a 0-63 scale, so the 5-bit channels compare with the 6-bit green.
+    const unsigned top = r * 2 > g ? (r * 2 > b * 2 ? r * 2 : b * 2) : (g > b * 2 ? g : b * 2);
+    if (top == 0) {
+        return 0;
+    }
+    const unsigned R = (r * 31 * 2 + top / 2) / top, G = (g * 63 + top / 2) / top, B = (b * 31 * 2 + top / 2) / top;
+    return static_cast<uint16_t>(((R > 31 ? 31 : R) << 11) | ((G > 63 ? 63 : G) << 5) | (B > 31 ? 31 : B));
+}
+
+// `c` as drawn at `brightness`: itself, or at full strength where it would not light at all.
+inline uint16_t visibleAt(uint16_t c, uint8_t brightness) {
+    return brightness < DIM_COLORS_VANISH_BELOW ? fullStrength(c) : c;
+}
+
 // The IOB screen takes the last `showMs` of every `periodMs`.
 inline bool iobScreenPhase(unsigned long ms, unsigned long periodMs = 15000, unsigned long showMs = 3000) {
     return ms % periodMs >= periodMs - showMs;
