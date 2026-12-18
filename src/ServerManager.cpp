@@ -15,6 +15,36 @@
 #include "SettingsManager.h"
 #include "globals.h"
 #include "time.h"
+#include <esp_heap_caps.h>
+
+#include "TlsMemory.h"
+
+static const char* resetReasonName(esp_reset_reason_t reason) {
+    switch (reason) {
+        case ESP_RST_POWERON:
+            return "poweron";
+        case ESP_RST_EXT:
+            return "external";
+        case ESP_RST_SW:
+            return "software";
+        case ESP_RST_PANIC:
+            return "panic";
+        case ESP_RST_INT_WDT:
+            return "int_wdt";
+        case ESP_RST_TASK_WDT:
+            return "task_wdt";
+        case ESP_RST_WDT:
+            return "wdt";
+        case ESP_RST_DEEPSLEEP:
+            return "deepsleep";
+        case ESP_RST_BROWNOUT:
+            return "brownout";
+        case ESP_RST_SDIO:
+            return "sdio";
+        default:
+            return "unknown";
+    }
+}
 
 // The WiFi driver copies every frame it receives into a buffer of about 2.3 KB, whatever the
 // frame's size, and holds it until the network stack has taken the frame. Frames often come in
@@ -550,7 +580,24 @@ void ServerManager_::setupWebServer(IPAddress ip) {
                 : "false";
         jsonResponse += ", \"faceId\": \"";
         jsonResponse += bgDisplayManager.getCurrentFaceId();
-        jsonResponse += "\"}";
+        // Why the clock last started, and how long ago: a power loss reads "poweron" or "brownout",
+        // a crash "panic" or "task_wdt", a restart the firmware chose "software".
+        jsonResponse += "\", \"resetReason\": \"";
+        jsonResponse += TlsMemory::lastRestartWasOutOfMemory() ? "tls_out_of_memory"
+                                                               : resetReasonName(esp_reset_reason());
+        jsonResponse += "\", \"uptimeSeconds\": ";
+        jsonResponse += String(millis() / 1000);
+        jsonResponse += ", \"freeHeap\": ";
+        jsonResponse += String(heap_caps_get_free_size(MALLOC_CAP_8BIT));
+        jsonResponse += ", \"largestFreeBlock\": ";
+        jsonResponse += String(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        jsonResponse += ", \"batteryPercent\": ";
+        jsonResponse += String(BATTERY_PERCENT);
+        jsonResponse += ", \"batteryRaw\": ";
+        jsonResponse += String(BATTERY_RAW);
+        jsonResponse += ", \"minFreeHeap\": ";
+        jsonResponse += String(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
+        jsonResponse += "}";
         request->send(200, "application/json", jsonResponse);
     });
 
@@ -587,7 +634,14 @@ void ServerManager_::setupWebServer(IPAddress ip) {
         json += "], \"sourceIob\": ";
         const int sourceIob = bgSourceManager.getSourceIobCenti();
         json += sourceIob >= 0 ? String(sourceIob / 100.0f, 2) : String("null");
-        json += "}";
+        // When the pump's data last reached the source, and whether that counts as lost.
+        const int64_t pumpEpoch = static_cast<int64_t>(bgSourceManager.getPumpEpoch());
+        const PumpLink link = pumpLink(pumpEpoch, now);
+        json += ", \"pumpMinutesAgo\": ";
+        json += pumpEpoch > 0 ? String((long)((now - pumpEpoch) / 60)) : String("null");
+        json += ", \"pumpLink\": \"";
+        json += link == PumpLink::CONNECTED ? "connected" : link == PumpLink::LOST ? "lost" : "none";
+        json += "\"}";
         request->send(200, "application/json", json);
     });
 

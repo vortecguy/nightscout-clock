@@ -22,7 +22,15 @@ void BGSourceNightscout::updateReadings(GlucoseReadings& readings) {
     if (readsTreatments() && firstConnectionSuccess &&
         (newReading || now >= lastTreatmentsAttemptEpoch + 5 * 60)) {
         lastTreatmentsAttemptEpoch = now;
+        const unsigned long long pumpBefore = pumpEpoch;
         updateTreatments(baseUrl, apiKey);
+        // Only when the read had no newer one and the pump would otherwise count as lost or absent,
+        // and not every 5 minutes: without a pump the answer stays the same.
+        if (pumpEpoch == pumpBefore && pumpLink(pumpEpoch, now) != PumpLink::CONNECTED &&
+            now >= lastPumpQueryEpoch + 15 * 60) {
+            lastPumpQueryEpoch = now;
+            updatePumpEpoch(baseUrl, apiKey);
+        }
         updateSourceIob(baseUrl, apiKey);
     }
 }
@@ -70,6 +78,45 @@ void BGSourceNightscout::updateSourceIob(String baseUrl, String apiKey) {
                 return;
             }
         }
+    }
+}
+
+void BGSourceNightscout::updatePumpEpoch(String baseUrl, String apiKey) {
+    LCBUrl url;
+    if (!url.setUrl(baseUrl + "api/v1/treatments.json?find[eventType]=Temp%20Basal&count=1")) {
+        return;
+    }
+    client->useHTTP10(true);
+    const int responseCode = initiateCall(url, url.getScheme() == "https", apiKey);
+    if (responseCode != HTTP_CODE_OK) {
+        DEBUG_PRINTF("Error getting the newest temp basal %d\n", responseCode);
+        client->end();
+        client->useHTTP10(false);
+        return;
+    }
+    JsonDocument filter;
+    filter[0]["created_at"] = true;
+    filter[0]["mills"] = true;
+    filter[0]["eventType"] = true;
+    JsonDocument doc;
+    ReadBufferingStream bufferedStream(client->getStream(), 64);
+    const DeserializationError error =
+        deserializeJson(doc, bufferedStream, DeserializationOption::Filter(filter));
+    client->end();
+    client->useHTTP10(false);
+    if (error || !doc.is<JsonArray>() || doc.as<JsonArray>().size() == 0) {
+        return;
+    }
+    JsonObject item = doc[0];
+    // A server that ignores the filter answers with its newest treatment of any kind.
+    if (strcmp(item["eventType"] | "", "Temp Basal") != 0) {
+        return;
+    }
+    const long long mills = item["mills"] | 0LL;
+    const int64_t epoch =
+        mills > 1000000000000LL ? mills / 1000 : parseIsoTime(item["created_at"] | "");
+    if (epoch > 0 && static_cast<unsigned long long>(epoch) > pumpEpoch) {
+        pumpEpoch = epoch;
     }
 }
 
@@ -146,6 +193,17 @@ void BGSourceNightscout::updateTreatments(String baseUrl, String apiKey) {
             t.carbs = static_cast<uint16_t>(lroundf(grams));
         }
         const char* eventType = item["eventType"] | "";
+        if (strcmp(eventType, "Temp Basal") == 0) {
+            if (static_cast<unsigned long long>(t.epoch) > pumpEpoch) {
+                pumpEpoch = t.epoch;
+            }
+            continue;
+        }
+        // A bolus reaching the source shows the pump's data gets through, as a Temp Basal does.
+        if (t.insulinCenti > 0 && static_cast<unsigned long long>(t.epoch) > pumpEpoch &&
+            static_cast<unsigned long long>(t.epoch) <= now) {
+            pumpEpoch = t.epoch;
+        }
         t.automatic = (item["automatic"] | false) || strstr(eventType, "Automatic") != nullptr ||
                       strstr(eventType, "SMB") != nullptr;
         fresh.add(t);

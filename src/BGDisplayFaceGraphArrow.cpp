@@ -20,6 +20,12 @@ const uint16_t MIN_MINUTES_PER_COLUMN = 5;
 const uint16_t COLOR_INSULIN = 0x4D3F;
 const uint16_t COLOR_INSULIN_AUTO = 0x2B76;
 const uint16_t COLOR_CARBS = 0xFD08;
+// #001048: faint on the black screen, so it is noticed without competing with the glucose line.
+const uint16_t COLOR_PUMP_LOST = 0x0089;
+
+PumpLink currentPumpLink() {
+    return pumpLink(static_cast<int64_t>(bgSourceManager.getPumpEpoch()), time(NULL));
+}
 
 }  // namespace
 
@@ -31,7 +37,8 @@ bool BGDisplayFaceGraphArrow::showsIobScreen() const {
 
 // The time in white on the left, so the clock stays a clock, and insulin on board in blue on the right:
 // "2.3U", "0.0U" included. "--" in the old-data color when the treatments could not be read in the
-// last 15 minutes, so a failing request shows instead of a stale or missing figure.
+// last 15 minutes, so a failing request shows instead of a stale or missing figure. In the old-data
+// color too while the pump's data is not reaching the source: the figure is the last one it worked out.
 void BGDisplayFaceGraphArrow::showIobScreen() const {
     tm timeinfo = ServerManager.getTimezonedTime();
     if (SettingsManager.settings.time_format == TIME_FORMAT::HOURS_12) {
@@ -65,7 +72,7 @@ void BGDisplayFaceGraphArrow::showIobScreen() const {
         if (iob < 995) {
             text += "U";
         }
-        color = COLOR_INSULIN;
+        color = currentPumpLink() == PumpLink::LOST ? getDataOldColor() : COLOR_INSULIN;
     }
     DisplayManager.setTextColor(color);
     // Right-aligned to the edge: every glyph's advance includes one blank column after it.
@@ -93,6 +100,9 @@ void BGDisplayFaceGraphArrow::showReadings(const GlucoseReadings& readings, bool
             minutesToShow = graphWidth * MIN_MINUTES_PER_COLUMN;
         }
         // The markers go first, so the glucose line draws over them where they meet.
+        if (bgSourceManager.readsTreatments() && currentPumpLink() == PumpLink::LOST) {
+            showPumpLost(graphWidth, minutesToShow);
+        }
         const TreatmentBuffer* treatments = bgSourceManager.getTreatments();
         if (treatments && SettingsManager.settings.face_graph_arrow.treatments) {
             showTreatments(*treatments, graphWidth, minutesToShow);
@@ -125,5 +135,18 @@ void BGDisplayFaceGraphArrow::showTreatments(
         for (int row = 0; row < carbMarkerRows(t); row++) {
             DisplayManager.drawPixel(x, MATRIX_HEIGHT - 1 - row, COLOR_CARBS);
         }
+    }
+}
+
+// While the pump's data is not reaching the source, a faint line along the top row from the last
+// pump data to now; across the whole graph when that is older than the graph shows.
+void BGDisplayFaceGraphArrow::showPumpLost(int16_t graphWidth, uint16_t minutesToShow) const {
+    const int64_t secondsPerColumn = (minutesToShow * 60) / graphWidth;
+    const int64_t age = time(NULL) - static_cast<int64_t>(bgSourceManager.getPumpEpoch());
+    const int column = graphColumnForAge(age, secondsPerColumn, graphWidth);
+    // The column holding the last pump data stays dark; the line starts after it.
+    const int16_t firstX = column < 0 ? 0 : graphWidth - column;
+    for (int16_t x = firstX; x < graphWidth; x++) {
+        DisplayManager.drawPixel(x, 0, COLOR_PUMP_LOST);
     }
 }

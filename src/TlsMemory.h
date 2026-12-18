@@ -21,6 +21,8 @@ public:
     // and only a restart gives memory back, so this restarts the clock. Not in the first minutes
     // after starting, where a restart would not help and could repeat.
     static void restartIfOutOfMemory();
+    // Whether the clock last started because restartIfOutOfMemory() restarted it.
+    static bool lastRestartWasOutOfMemory();
 
 #ifdef DEBUG_MEMORY
     // The bytes mbedTLS holds now, the most it held since the previous call, and the number of

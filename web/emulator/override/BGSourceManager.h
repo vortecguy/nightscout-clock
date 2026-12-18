@@ -16,11 +16,13 @@ public:
     const TreatmentBuffer* getTreatments() const { return hasTreatments ? &treatments : nullptr; }
     bool readsTreatments() const { return expectsTreatments; }
     int getSourceIobCenti() const { return -1; }
+    unsigned long long getPumpEpoch() const { return pumpEpoch; }
 
     GlucoseReadings readings;
     TreatmentBuffer treatments;
     bool hasTreatments = false;
     bool expectsTreatments = false;
+    unsigned long long pumpEpoch = 0;
 };
 
 extern BGSourceManager_& bgSourceManager;

@@ -140,7 +140,20 @@ static void iobScreenTiming() {
     assert(!iobScreenPhase(15000));
 }
 
+static void pumpLinkStates() {
+    const int64_t now = 1800000000;
+    assert(pumpLink(0, now) == PumpLink::NONE);
+    assert(pumpLink(now, now) == PumpLink::CONNECTED);
+    assert(pumpLink(now - 32 * 60, now) == PumpLink::CONNECTED);
+    assert(pumpLink(now - 45 * 60, now) == PumpLink::CONNECTED);
+    assert(pumpLink(now - 45 * 60 - 1, now) == PumpLink::LOST);
+    assert(pumpLink(now - 86 * 60, now) == PumpLink::LOST);
+    assert(pumpLink(now - 24 * 3600, now) == PumpLink::LOST);
+    assert(pumpLink(now - 24 * 3600 - 1, now) == PumpLink::NONE);
+}
+
 int main() {
+    pumpLinkStates();
     keepsTimeOrderAndReplacesSameKind();
     dropsTheOldestWhenFull();
     insulinCurve();

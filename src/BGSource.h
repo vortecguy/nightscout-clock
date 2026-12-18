@@ -54,6 +54,8 @@ public:
     // The source's own insulin on board in units x 100, or -1 when it gives none or the last one is
     // over 15 minutes old.
     int getSourceIobCenti() const;
+    // When the source last had pump data (its newest Temp Basal or bolus), 0 for none seen; see pumpLink().
+    unsigned long long getPumpEpoch() const { return pumpEpoch; }
 
 protected:
     HTTPClient* client;
@@ -64,6 +66,7 @@ protected:
     TreatmentBuffer treatments;
     int sourceIobCenti = -1;
     unsigned long long sourceIobEpoch = 0;
+    unsigned long long pumpEpoch = 0;
     // When the treatments were last read successfully; 0 for never.
     unsigned long long treatmentsEpoch = 0;
     String treatmentsStatus = "not_read";

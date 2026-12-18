@@ -7,6 +7,11 @@
 
 static volatile uint32_t failedCount = 0;
 
+// Survives a software restart (not a power loss), so the next start can tell it was this one.
+static constexpr uint32_t OUT_OF_MEMORY_MARK = 0x7150EE01;
+RTC_NOINIT_ATTR static uint32_t restartMark;
+static bool restartedOutOfMemory = false;
+
 static constexpr unsigned long NO_RESTART_AFTER_START_MS = 10UL * 60UL * 1000UL;
 
 // What mbedTLS uses without the wrapper (CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC).
@@ -57,7 +62,13 @@ static void tlsFree(void* p) {
     heap_caps_free(p);
 }
 
-void TlsMemory::setup() { mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree); }
+void TlsMemory::setup() {
+    restartedOutOfMemory = restartMark == OUT_OF_MEMORY_MARK;
+    restartMark = 0;
+    mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree);
+}
+
+bool TlsMemory::lastRestartWasOutOfMemory() { return restartedOutOfMemory; }
 
 void TlsMemory::restartIfOutOfMemory() {
     if (failedCount == 0 || millis() < NO_RESTART_AFTER_START_MS) {
@@ -68,6 +79,7 @@ void TlsMemory::restartIfOutOfMemory() {
         failedCount, heap_caps_get_free_size(MALLOC_CAP_8BIT),
         heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
     delay(500);  // let the serial output finish
+    restartMark = OUT_OF_MEMORY_MARK;
     ESP.restart();
 }
 

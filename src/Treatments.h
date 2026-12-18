@@ -198,6 +198,24 @@ inline int graphColumnForAge(int64_t ageSeconds, int64_t secondsPerColumn, int c
     return column < columns ? (int)column : -1;
 }
 
+// ---------- whether the pump's data is reaching the source ----------
+
+// A looping pump posts a Temp Basal at least every 30 minutes while its phone uploads (through
+// Gluroo, measured over a day); with the phone away only the CGM's readings arrive.
+constexpr int64_t PUMP_LOST_SECONDS = 45 * 60;
+// After a day without one, there is taken to be no pump rather than a lost one.
+constexpr int64_t PUMP_FORGET_SECONDS = 24 * 60 * 60;
+
+enum class PumpLink { NONE, CONNECTED, LOST };
+
+// `lastPumpEpoch` is the newest Temp Basal's or bolus's time, 0 for none seen.
+inline PumpLink pumpLink(int64_t lastPumpEpoch, int64_t now) {
+    if (lastPumpEpoch <= 0 || now - lastPumpEpoch > PUMP_FORGET_SECONDS) {
+        return PumpLink::NONE;
+    }
+    return now - lastPumpEpoch > PUMP_LOST_SECONDS ? PumpLink::LOST : PumpLink::CONNECTED;
+}
+
 // The IOB screen takes the last `showMs` of every `periodMs`.
 inline bool iobScreenPhase(unsigned long ms, unsigned long periodMs = 15000, unsigned long showMs = 3000) {
     return ms % periodMs >= periodMs - showMs;

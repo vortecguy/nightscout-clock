@@ -98,6 +98,12 @@ EMSCRIPTEN_KEEPALIVE void emu_show_treatments(const char* json) {
     bgDisplayManager.maybeRrefreshScreen(true);
 }
 
+// When the source last had pump data, as epoch seconds; 0 for none.
+EMSCRIPTEN_KEEPALIVE void emu_set_pump_epoch(double epoch) {
+    bgSourceManager.pumpEpoch = static_cast<unsigned long long>(epoch);
+    bgDisplayManager.maybeRrefreshScreen(true);
+}
+
 // One pass of loop() after `elapsedMs`.
 EMSCRIPTEN_KEEPALIVE void emu_loop(double elapsedMs) {
     emuAdvanceMillis(elapsedMs);
