@@ -1,7 +1,7 @@
 {
   "version": "1.3.5",
-  "build": 1,
-  "file": "nightscout-clock-1.3.5-b1-update.bin",
-  "size": 1590960,
-  "md5": "018f2ddb2112a4b7f8574ed29b3cd53b"
+  "build": 3,
+  "file": "nightscout-clock-1.3.5-b3-update.bin",
+  "size": 1610208,
+  "md5": "ce4c6e367ed1852aa63542e2c87565c0"
 }
