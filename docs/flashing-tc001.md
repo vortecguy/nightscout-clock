@@ -128,6 +128,12 @@ If the settings are locked with a web password, unlock them on the settings page
 
 A new version is **on trial** until it has read glucose and run for 2 minutes. If it crashes before then, or has read no glucose within 10 minutes, the clock goes back to the version it had, and the update page says so. A data source that is down for those 10 minutes therefore also undoes an update; install it again once the source is back.
 
+### Automatic updates
+
+Under **Automatic updates** on the same page, **Install new releases by itself** has the clock check the feed about a minute and a half after it starts and once a day at the hour picked (noon unless changed; or only after starting), and install a newer build on its own. **Check now** checks at once. The setting is kept apart from the other settings, so saving the settings page leaves it alone, and it stays through updates.
+
+When a check finds a newer build, the clock restarts and downloads it early in the next start, before the data source connects: a running clock hasn't the memory for a long download over HTTPS. The download is checked against GitHub Pages' certificate (ISRG Root X1), its size and MD5 from `latest.json`, and the marker every build carries, and a stalled download resumes where it stopped. The new version is then on trial as above. If it goes back, the clock doesn't install that build again by itself; a newer one it does. `/api/firmware` reports the last check under `auto`.
+
 Only the firmware is updated this way. Changes to the settings pages, which live on the file system, still need a USB flash of `littlefs.bin`, as does a clock flashed before build 1 (one slot, and the file system at `0x210000`): flash the complete image once, carrying the settings over as in [step 4](#copying-settings-from-another-clock).
 
 Releases are made with `scripts/fork_release.sh` (after counting `FIRMWARE_BUILD` up in `src/globals.h`) and published with `scripts/fork_publish.sh <N>`, which makes the GitHub release and updates the feed on the `gh-pages` branch.

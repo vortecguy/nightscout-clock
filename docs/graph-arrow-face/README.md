@@ -96,7 +96,7 @@ Each graph column averages the readings in its share of the span. A column never
 This face is in this fork's own releases ([Releases](https://github.com/vortecguy/nightscout-clock/releases), tags `arrow-b<N>`), not in an official Nightscout Clock release.
 
 - **The first time**, write the release's complete image (`nightscout-clock-…-full.bin`) at address `0x0` over USB, or build it yourself. [Flashing a Ulanzi TC001 over USB](../flashing-tc001.md) walks through every step, including a backup of the original firmware and carrying settings over. Flashing replaces your settings, so save a backup under **WiFi & system → Backup and restore** first and restore it afterwards.
-- **After that, update over WiFi** at `http://CLOCK-IP/update` (also linked from **WiFi & system → Version**). **Download and install** fetches the newest release; **Install a file** takes a `…-update.bin` you picked. The settings are kept. See [Updating over WiFi](../flashing-tc001.md#updating-over-wifi).
+- **After that, update over WiFi** at `http://CLOCK-IP/update` (also linked from **WiFi & system → Version**). **Download and install** fetches the newest release; **Install a file** takes a `…-update.bin` you picked, and **Automatic updates** has the clock install new releases by itself. The settings are kept. See [Updating over WiFi](../flashing-tc001.md#updating-over-wifi).
 
 Then, in the settings, turn on **Graph, value and arrow** under **Clock faces** and pick it as the default face if you like.
 

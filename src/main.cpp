@@ -55,6 +55,7 @@ void setup() {
     }
 
     ServerManager.setup();
+    FirmwareUpdate::installPendingAtStart();
     bgSourceManager.setup(SettingsManager.settings.bg_source);
     bgDisplayManager.setup();
     bgAlarmManager.setup();
@@ -127,10 +128,7 @@ void loop() {
         static int shown = -1;
         if (FirmwareUpdate::progress() != shown) {
             shown = FirmwareUpdate::progress();
-            DisplayManager.clearMatrix();
-            DisplayManager.setTextColor(COLOR_WHITE);
-            DisplayManager.printText(0, 6, ("UPD " + String(shown) + "%").c_str(), TEXT_ALIGNMENT::CENTER, 2);
-            DisplayManager.update();
+            FirmwareUpdate::showProgress(shown);
         }
         DisplayManager.tick();
         return;
