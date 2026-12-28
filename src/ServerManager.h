@@ -47,6 +47,8 @@ public:
     bool enforceAuthentication(AsyncWebServerRequest* request);
     int failedAttempts = 0;
     void reconnectWifi();
+    // millis() when the web server last received a request, 0 for none; see WebQuiet.h.
+    volatile unsigned long lastWebRequestMs = 0;
 };
 
 extern ServerManager_& ServerManager;

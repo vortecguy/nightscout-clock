@@ -339,7 +339,7 @@ async function loadTimezones() {
 async function loadVersions() {
     const v = ui.versions
     let fw = null
-    try { fw = await (await fetch("/api/firmware", { cache: "no-store" })).json() } catch (e) { fw = null }
+    try { fw = await api.firmware() } catch (e) { fw = null }
     v.current = fw ? `${fw.version} build ${fw.build}` : (await api.version().catch(() => "")).trim()
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), 5000)

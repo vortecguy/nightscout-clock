@@ -399,6 +399,29 @@ void ServerManager_::setupWebServer(IPAddress ip) {
     DefaultHeaders::Instance().addHeader("Access-Control-Allow-Methods", "GET, POST, PUT");
     DefaultHeaders::Instance().addHeader("Access-Control-Allow-Headers", "Content-Type");
 
+    // While a TLS connection is open, the heap has too little left to answer safely, so requests are
+    // turned away for a moment (see WebQuiet.h); the settings and update pages retry them. A firmware
+    // upload is let through: its body is written as it arrives, before this could answer.
+    ws->addMiddleware([this](AsyncWebServerRequest* request, ArMiddlewareNext next) {
+        lastWebRequestMs = millis() | 1;
+        if (!TlsMemory::connectionOpen() || request->url() == "/api/update") {
+            next();
+            return;
+        }
+        const AsyncWebHeader* accept = request->getHeader("Accept");
+        AsyncWebServerResponse* response;
+        if (request->method() == HTTP_GET && accept != nullptr && accept->value().indexOf("text/html") >= 0) {
+            response = request->beginResponse(
+                503, "text/html",
+                "<!DOCTYPE html><meta http-equiv=refresh content=2><p>The clock is reading glucose. "
+                "This page reloads in a moment.");
+        } else {
+            response = request->beginResponse(503, "text/plain", "busy");
+        }
+        response->addHeader("Retry-After", "2");
+        request->send(response);
+    });
+
     ws->on("/api/auth/status", HTTP_GET, [this](AsyncWebServerRequest* request) {
         String jsonResponse = "{\"enabled\": ";
         jsonResponse += isWebAuthEnabled() ? "true" : "false";
@@ -596,6 +619,9 @@ void ServerManager_::setupWebServer(IPAddress ip) {
         jsonResponse += String(BATTERY_PERCENT);
         jsonResponse += ", \"batteryRaw\": ";
         jsonResponse += String(BATTERY_RAW);
+        // The display's brightness now, 0-255: auto brightness follows the room's light.
+        jsonResponse += ", \"brightness\": ";
+        jsonResponse += String(DisplayManager.getBrightness());
         jsonResponse += ", \"minFreeHeap\": ";
         jsonResponse += String(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
         jsonResponse += ", \"firmware\": ";

@@ -476,7 +476,11 @@ void registerRoutes(AsyncWebServer* ws, std::function<bool(AsyncWebServerRequest
 }
 
 void tick() {
-    if (uploading && writing && millis() - lastUploadDataMs > UPLOAD_IDLE_MS) {
+    // The time of the last data first, then now: the other way round, data arriving in between
+    // (the web server runs in its own task) made now earlier than it, and the difference wrapped
+    // round to days, so every upload from the page was abandoned.
+    const unsigned long lastDataMs = lastUploadDataMs;
+    if (uploading && writing && millis() - lastDataMs > UPLOAD_IDLE_MS) {
         DEBUG_PRINTLN("Update: the upload stopped sending; abandoning it");
         if (Update.isRunning()) {
             Update.abort();

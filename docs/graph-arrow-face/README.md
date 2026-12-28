@@ -54,7 +54,7 @@ For 3 seconds of every 15, the face shows the time in white and the insulin on b
 
 With a looping pump, the phone uploads a Temp Basal at least every 30 minutes and each bolus as it happens. When the phone is out of reach, only the CGM's readings still arrive, and the IOB is the last figure the app worked out. After **45 minutes** with neither a Temp Basal nor a bolus, the face:
 
-- draws a faint dark-blue line along the top row of the graph, from the last pump data to now (across the whole graph when that is older than the graph shows);
+- draws a faint dark-red line along the top row of the graph, from the last pump data to now (across the whole graph when that is older than the graph shows). It is as dark as the LEDs can show at the display's brightness: very dark red in a lit room, brighter only as far as a dark room needs;
 - shows the IOB in the old-data color instead of blue.
 
 The glucose value stays as it is, because the CGM's readings are still current. With no Temp Basal or bolus at all in the last day, the clock takes it that there is no pump and shows neither. `/api/treatments` reports `pumpLink` (`connected`, `lost` or `none`) and `pumpMinutesAgo`.

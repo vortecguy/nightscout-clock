@@ -4,6 +4,7 @@
 
 #include "ServerManager.h"
 #include "TlsMemory.h"
+#include "WebQuiet.h"
 
 unsigned long lastCallAttemptMills = 0;
 
@@ -40,6 +41,15 @@ void BGSource::logNetworkAndMemoryStats(const char* stage, const char* request) 
 void BGSource::tick() {
     unsigned long long currentTime = ServerManager.getUtcEpoch();
     if (lastCallAttemptEpoch == 0 || currentTime > lastCallAttemptEpoch + 60) {
+        // Let the web server finish a page first: the two together can use up the heap.
+        const unsigned long nowMs = millis();
+        if (fetchDueSinceMs == 0) {
+            fetchDueSinceMs = nowMs;
+        }
+        if (fetchShouldWait(nowMs, ServerManager.lastWebRequestMs, fetchDueSinceMs)) {
+            return;
+        }
+        fetchDueSinceMs = 0;
 #ifdef DEBUG_BG_SOURCE
         DEBUG_PRINTF(
             "BGSource::tick: Collecting data as > 60 seconds since last reading. Current time: %llu, "

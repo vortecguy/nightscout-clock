@@ -21,6 +21,9 @@ public:
     // and only a restart gives memory back, so this restarts the clock. Not in the first minutes
     // after starting, where a restart would not help and could repeat.
     static void restartIfOutOfMemory();
+    // Whether a TLS connection is open now, holding most of the memory the web server needs to
+    // answer a request; callable from any task.
+    static bool connectionOpen();
     // Whether the clock last started because restartIfOutOfMemory() restarted it.
     static bool lastRestartWasOutOfMemory();
 

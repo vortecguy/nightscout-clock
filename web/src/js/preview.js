@@ -25,9 +25,20 @@ const preview = (() => {
 
     function loadScript() {
         if (window.createClockEmu) return Promise.resolve()
-        loading = loading || new Promise((resolve, reject) => document.head.append(el("script", {
-            src: "clockemu.js", onload: resolve, onerror: () => reject(new Error("The clock preview could not be loaded.")),
-        })))
+        // Tried again a few times: the clock turns requests away for a moment while it reads glucose.
+        loading = loading || (async () => {
+            for (let i = 0; ; i++) {
+                try {
+                    await new Promise((resolve, reject) => document.head.append(el("script", {
+                        src: i ? `clockemu.js?retry=${i}` : "clockemu.js", onload: resolve, onerror: reject,
+                    })))
+                    return
+                } catch (e) {
+                    if (i >= 4) throw new Error("The clock preview could not be loaded.")
+                    await new Promise(r => setTimeout(r, 2000))
+                }
+            }
+        })()
         return loading
     }
 

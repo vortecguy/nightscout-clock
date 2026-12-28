@@ -10,7 +10,7 @@
 #define VERSION "1.3.5"
 // This fork's own release number, counted up with each release; the update page compares it.
 #ifndef FIRMWARE_BUILD
-#define FIRMWARE_BUILD 3
+#define FIRMWARE_BUILD 4
 #endif
 
 #ifdef DEBUG

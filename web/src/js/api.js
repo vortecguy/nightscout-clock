@@ -79,6 +79,9 @@
  */
 
 const STATUS_EVERY_MS = 15000
+// While the clock reads glucose it answers 503 for a few seconds; a request is tried again this often.
+const BUSY_RETRIES = 8
+const BUSY_RETRY_MS = 1000
 const STATUS_MAX_BACKOFF_MS = 60000
 
 // Create the shared clock client with a private request queue, polling state, and event subscriptions.
@@ -117,7 +120,12 @@ const api = (() => {
                     init.headers = { "Content-Type": "application/json" }
                     init.body = typeof body === "string" ? body : JSON.stringify(body)
                 }
-                const res = await fetch(path, init)
+                let res = await fetch(path, init)
+                // 503: the clock is reading glucose and turns requests away for a moment (WebQuiet.h).
+                for (let i = 0; res.status === 503 && i < BUSY_RETRIES; i++) {
+                    await new Promise(r => setTimeout(r, BUSY_RETRY_MS))
+                    res = await fetch(path, init)
+                }
                 if (res.status === 401) events.emit("locked")
                 if (raw) return res
                 const text = await res.text()
@@ -263,6 +271,7 @@ const api = (() => {
      * Load the timezone name/rule pairs as JSON for the timezone picker.
      * @returns {Promise<TimezoneEntry[]>}
      */
+    const firmware = () => request("GET", "/api/firmware").then(r => (r.ok ? r.data : null))
     const timezones = () => request("GET", "/tzdata.json", { raw: true }).then(r => r.json())
     /**
      * Send an RTTTL melody to the clock for immediate playback without saving settings.
@@ -336,6 +345,6 @@ const api = (() => {
 
     return {
         on: events.on, startStatus, saveSettings,
-        authStatus, login, logout, loadConfig, version, downloadLogs, timezones, tryAlarm, switchFace, patients, scanWifi,
+        authStatus, login, logout, loadConfig, version, firmware, downloadLogs, timezones, tryAlarm, switchFace, patients, scanWifi,
     }
 })()

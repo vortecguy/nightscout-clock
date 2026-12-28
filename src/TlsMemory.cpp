@@ -12,12 +12,15 @@ static constexpr uint32_t OUT_OF_MEMORY_MARK = 0x7150EE01;
 RTC_NOINIT_ATTR static uint32_t restartMark;
 static bool restartedOutOfMemory = false;
 
+// An open connection holds its two record buffers of about 17 KB each; the WiFi supplicant's own
+// mbedTLS use stays far below this.
+static constexpr size_t CONNECTION_BYTES = 16 * 1024;
+
 static constexpr unsigned long NO_RESTART_AFTER_START_MS = 10UL * 60UL * 1000UL;
 
 // What mbedTLS uses without the wrapper (CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC).
 static constexpr uint32_t CAPS = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
 
-#ifdef DEBUG_MEMORY
 // The WiFi task's WPA supplicant uses mbedTLS too.
 static portMUX_TYPE countLock = portMUX_INITIALIZER_UNLOCKED;
 static size_t bytesInUse = 0;
@@ -36,7 +39,6 @@ static void countBlock(void* p, bool allocated) {
     }
     portEXIT_CRITICAL(&countLock);
 }
-#endif
 
 static void* tlsCalloc(size_t count, size_t size) {
     void* p = heap_caps_calloc(count, size, CAPS);
@@ -46,9 +48,7 @@ static void* tlsCalloc(size_t count, size_t size) {
         }
         return p;
     }
-#ifdef DEBUG_MEMORY
     countBlock(p, true);
-#endif
     return p;
 }
 
@@ -56,9 +56,7 @@ static void tlsFree(void* p) {
     if (p == nullptr) {
         return;
     }
-#ifdef DEBUG_MEMORY
     countBlock(p, false);
-#endif
     heap_caps_free(p);
 }
 
@@ -66,6 +64,13 @@ void TlsMemory::setup() {
     restartedOutOfMemory = restartMark == OUT_OF_MEMORY_MARK;
     restartMark = 0;
     mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree);
+}
+
+bool TlsMemory::connectionOpen() {
+    portENTER_CRITICAL(&countLock);
+    const size_t inUse = bytesInUse;
+    portEXIT_CRITICAL(&countLock);
+    return inUse >= CONNECTION_BYTES;
 }
 
 bool TlsMemory::lastRestartWasOutOfMemory() { return restartedOutOfMemory; }

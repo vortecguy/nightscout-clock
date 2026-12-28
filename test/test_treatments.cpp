@@ -156,8 +156,19 @@ static void dimColorsStayVisible() {
     assert(fullStrength(0) == 0);
     assert(fullStrength(0xFFFF) == 0xFFFF);
     assert(fullStrength(0xA514) == 0xFFFF);  // gray -> white
-    assert(fullStrength(0x0089) == 0x01DF);  // #001048 -> #0070F8, the same blue at full strength
+    assert(fullStrength(0x4000) == 0xF800);  // #400000 -> #F80000, the same red at full strength
+    assert(fullStrength(0x0089) == 0x01DF);  // #001048 -> #0070F8, a dark blue keeps its hue
     assert(fullStrength(0x001F) == 0x001F);
+    // The pump line: unchanged where it lights, raised only as far as needed where it would not.
+    assert(dimmestVisible(0x1000, 90) == 0x1000);   // 16 of 255 shows from brightness 47
+    assert(dimmestVisible(0x1000, 47) == 0x1000);
+    assert(dimmestVisible(0x1000, 15) == 0x3000);   // needs 48
+    assert(dimmestVisible(0x1000, 8) == 0x5800);    // needs 86
+    assert(dimmestVisible(0x1000, 6) == 0x7000);    // needs 110: red 112, where 128 was seen and 96 was not
+    assert(dimmestVisible(0x1000, 3) == 0xC000);    // needs 192
+    assert(dimmestVisible(0x1000, 1) == 0xF800);    // needs 384: full red
+    assert(dimmestVisible(0x1000, 0) == 0x1000);    // display off
+    assert(dimmestVisible(0, 1) == 0);
     assert(visibleAt(0xA514, 1) == 0xFFFF);
     assert(visibleAt(0xA514, 19) == 0xFFFF);
     assert(visibleAt(0xA514, 20) == 0xA514);

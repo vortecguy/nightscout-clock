@@ -47,6 +47,8 @@ release on its own. If the new version doesn't work, it goes back and doesn't tr
 </main>
 <script>
 const $=id=>document.getElementById(id);let fw=null,latest=null;
+// The clock answers 503 for a few seconds while it reads glucose: ask again.
+async function cfetch(u,o){for(let i=0;;i++){const r=await fetch(u,o);if(r.status!=503||i>=8)return r;await new Promise(t=>setTimeout(t,1000))}}
 const RESULT={up_to_date:"Up to date",installed:"Installed",skipped:"Skipped",feed_error:"Could not read the release list",download_error:"Download failed"};
 for(let h=-1;h<24;h++){const o=document.createElement("option");o.value=h;
   o.textContent=h<0?"never (only after starting)":new Date(2000,0,1,h).toLocaleTimeString([],{hour:"numeric"});$("hour").append(o)}
@@ -56,7 +58,7 @@ function showAuto(a){
   $("autoState").textContent=a.installing!=null?"Installing… "+a.installing+"%":a.checking?"Checking…":a.result?"Last check "+ago(a.checkedSecondsAgo)+": "+(RESULT[a.result]||a.result)+(a.detail?" ("+a.detail+")":"")+".":"Not checked since the clock started.";
 }
 async function setAuto(q){
-  const r=await fetch("/api/firmware/auto?"+q,{method:"POST"});
+  const r=await cfetch("/api/firmware/auto?"+q,{method:"POST"});
   if(r.status==401){$("autoState").className="bad";$("autoState").textContent="Unlock the settings first, on the settings page.";return null}
   $("autoState").className="muted";const f=await r.json();showAuto(f.auto);return f;
 }
@@ -65,7 +67,7 @@ $("hour").onchange=()=>setAuto("hour="+$("hour").value);
 $("check").onclick=async()=>{
   if(!await setAuto("check=1"))return;$("check").disabled=true;
   const t0=Date.now();
-  const poll=async()=>{try{const f=await (await fetch("/api/firmware",{cache:"no-store"})).json();showAuto(f.auto);
+  const poll=async()=>{try{const f=await (await cfetch("/api/firmware",{cache:"no-store"})).json();showAuto(f.auto);
     if(f.build!=fw.build){$("check").disabled=false;waitForRestart(fw.build);return}
     if(!f.auto.checking&&f.auto.checkedSecondsAgo<30){$("check").disabled=false;return}}catch(e){if(fw){$("check").disabled=false;waitForRestart(fw.build);return}}
     if(Date.now()-t0<180000)setTimeout(poll,2000);else $("check").disabled=false};
@@ -73,7 +75,7 @@ $("check").onclick=async()=>{
 };
 const label=f=>f.version+" build "+f.build;
 async function load(){
-  fw=await (await fetch("/api/firmware",{cache:"no-store"})).json();
+  fw=await (await cfetch("/api/firmware",{cache:"no-store"})).json();
   $("cur").textContent=label(fw);$("slot").textContent=fw.slot;showAuto(fw.auto);
   $("state").className=fw.lastUpdateFailed?"warn":fw.trial?"warn":"muted";
   $("state").textContent=fw.lastUpdateFailed?"The last update did not work, so the clock went back to this version.":
@@ -122,7 +124,7 @@ function waitForRestart(oldBuild){
   const t0=Date.now();let seenDown=false;
   const poll=async()=>{
     try{
-      const f=await (await fetch("/api/firmware",{cache:"no-store"})).json();
+      const f=await (await cfetch("/api/firmware",{cache:"no-store"})).json();
       if(f.auto&&f.auto.installing!=null){say("Installing… "+f.auto.installing+"%");$("bar").value=f.auto.installing;setTimeout(poll,2000);return}
       if(seenDown&&f.build==oldBuild&&f.auto&&f.auto.result=="download_error"){fw=f;await load();say("The download failed ("+f.auto.detail+"). Nothing was changed.","bad");busy(false);return}
       if(f.build!=oldBuild||seenDown){

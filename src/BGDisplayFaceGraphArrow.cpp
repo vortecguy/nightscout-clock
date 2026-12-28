@@ -20,12 +20,21 @@ const uint16_t MIN_MINUTES_PER_COLUMN = 5;
 const uint16_t COLOR_INSULIN = 0x4D3F;
 const uint16_t COLOR_INSULIN_AUTO = 0x2B76;
 const uint16_t COLOR_CARBS = 0xFD08;
-// #001048: faint on the black screen, so it is noticed without competing with the glucose line.
-const uint16_t COLOR_PUMP_LOST = 0x0089;
+// #100000: a very dark red, just lit on the black screen, reading as a warning without competing with
+// the glucose line. In a dark room it is raised only as far as the LEDs need to show it (dimmestVisible).
+const uint16_t COLOR_PUMP_LOST = 0x1000;
 
-PumpLink currentPumpLink() {
-    return pumpLink(static_cast<int64_t>(bgSourceManager.getPumpEpoch()), time(NULL));
+// When the pump's data last arrived. A test build (-DPUMP_LINE_TEST_MINUTES=<n>) pretends it is always
+// n minutes old, to see the pump line on the clock.
+int64_t lastPumpEpoch() {
+#ifdef PUMP_LINE_TEST_MINUTES
+    return static_cast<int64_t>(time(NULL)) - PUMP_LINE_TEST_MINUTES * 60;
+#else
+    return static_cast<int64_t>(bgSourceManager.getPumpEpoch());
+#endif
 }
+
+PumpLink currentPumpLink() { return pumpLink(lastPumpEpoch(), time(NULL)); }
 
 }  // namespace
 
@@ -144,12 +153,12 @@ void BGDisplayFaceGraphArrow::showTreatments(
 // pump data to now; across the whole graph when that is older than the graph shows.
 void BGDisplayFaceGraphArrow::showPumpLost(int16_t graphWidth, uint16_t minutesToShow) const {
     const int64_t secondsPerColumn = (minutesToShow * 60) / graphWidth;
-    const int64_t age = time(NULL) - static_cast<int64_t>(bgSourceManager.getPumpEpoch());
+    const int64_t age = time(NULL) - lastPumpEpoch();
     const int column = graphColumnForAge(age, secondsPerColumn, graphWidth);
     // The column holding the last pump data stays dark; the line starts after it.
     const int16_t firstX = column < 0 ? 0 : graphWidth - column;
     // Faint by design, but never so faint that a dark room hides it.
-    const uint16_t color = visibleAt(COLOR_PUMP_LOST, DisplayManager.getBrightness());
+    const uint16_t color = dimmestVisible(COLOR_PUMP_LOST, DisplayManager.getBrightness());
     for (int16_t x = firstX; x < graphWidth; x++) {
         DisplayManager.drawPixel(x, 0, color);
     }

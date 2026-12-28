@@ -221,7 +221,7 @@ inline PumpLink pumpLink(int64_t lastPumpEpoch, int64_t now) {
 constexpr uint8_t DIM_COLORS_VANISH_BELOW = 20;
 
 // An RGB565 color raised to full strength with its hue kept, so it still lights at a low brightness:
-// gray becomes white, dark blue becomes blue. Black stays black.
+// gray becomes white, dark red becomes red. Black stays black.
 inline uint16_t fullStrength(uint16_t c) {
     const unsigned r = c >> 11, g = (c >> 5) & 0x3F, b = c & 0x1F;
     // On a 0-63 scale, so the 5-bit channels compare with the 6-bit green.
@@ -236,6 +236,32 @@ inline uint16_t fullStrength(uint16_t c) {
 // `c` as drawn at `brightness`: itself, or at full strength where it would not light at all.
 inline uint16_t visibleAt(uint16_t c, uint8_t brightness) {
     return brightness < DIM_COLORS_VANISH_BELOW ? fullStrength(c) : c;
+}
+
+// `c` as dim as it can be at `brightness` and still show: raised, hue kept, only as far as the LEDs
+// need. The display scales each channel by (brightness + 1) / 256, and a channel has to come out at 3
+// or more to visibly light: on the TC001 at brightness 6, red 96 (2) stayed dark and red 128 (3) lit,
+// so the brightest channel needs at least 3 * 256 / (brightness + 1) of 255.
+inline uint16_t dimmestVisible(uint16_t c, uint8_t brightness) {
+    const unsigned r = c >> 11, g = (c >> 5) & 0x3F, b = c & 0x1F;
+    // The brightest channel on a 0-255 scale.
+    const unsigned top = r * 8 > g * 4 ? (r * 8 > b * 8 ? r * 8 : b * 8) : (g * 4 > b * 8 ? g * 4 : b * 8);
+    if (top == 0 || brightness == 0) {
+        return c;
+    }
+    const unsigned need = (768 + brightness) / (brightness + 1);
+    if (top >= need) {
+        return c;
+    }
+    if (need >= 248) {
+        return fullStrength(c);
+    }
+    // Scale up by need / top, rounding up so the brightest channel reaches it.
+    auto up = [&](unsigned v, unsigned max) {
+        const unsigned x = (v * need + top - 1) / top;
+        return x > max ? max : x;
+    };
+    return static_cast<uint16_t>((up(r, 31) << 11) | (up(g, 63) << 5) | up(b, 31));
 }
 
 // The IOB screen takes the last `showMs` of every `periodMs`.

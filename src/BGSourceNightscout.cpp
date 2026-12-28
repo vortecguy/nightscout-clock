@@ -295,11 +295,10 @@ std::list<GlucoseReading> BGSourceNightscout::retrieveReadings(
     DEBUG_PRINTLN(ssl ? "SSL Active" : "No SSL")
 #endif
 
+    // HTTP/1.0, so the body arrives without chunk headers and is parsed as it is read: a whole
+    // response held in memory would come on top of the TLS connection's buffers.
+    client->useHTTP10(true);
     auto responseCode = initiateCall(url, ssl, apiKey);
-    String responseContent = client->getString();
-#ifdef DEBUG_BG_SOURCE
-    DEBUG_PRINTLN("Response: " + responseContent);
-#endif
 
     if (responseCode == HTTP_CODE_OK) {
         JsonDocument doc;
@@ -310,18 +309,19 @@ std::list<GlucoseReading> BGSourceNightscout::retrieveReadings(
         filter[0]["trend"] = true;
         filter[0]["direction"] = true;
 
+        ReadBufferingStream bufferedStream(client->getStream(), 64);
         DeserializationError error =
-            deserializeJson(doc, responseContent, DeserializationOption::Filter(filter));
+            deserializeJson(doc, bufferedStream, DeserializationOption::Filter(filter));
 
         if (error) {
-            DEBUG_PRINTF(
-                "Error deserializing NS response: %s\nFailed on string: %s\n", error.c_str(),
-                responseContent.c_str());
+            DEBUG_PRINTF("Error deserializing NS response: %s\n", error.c_str());
             if (!firstConnectionSuccess) {
                 status = "deserialization_error";
                 DisplayManager.showFatalError(String("Invalid Nightscout response: ") + error.c_str());
             }
 
+            client->end();
+            client->useHTTP10(false);
             return lastReadings;
         }
 
@@ -387,6 +387,7 @@ std::list<GlucoseReading> BGSourceNightscout::retrieveReadings(
     }
 
     client->end();
+    client->useHTTP10(false);
     return lastReadings;
 }
 

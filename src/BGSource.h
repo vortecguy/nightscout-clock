@@ -61,6 +61,8 @@ protected:
     HTTPClient* client;
     WiFiClientSecure* wifiSecureClient;
     unsigned long long lastCallAttemptEpoch = 0;
+    // millis() since the due request has waited for the web server, 0 while not waiting; see WebQuiet.h.
+    unsigned long fetchDueSinceMs = 0;
     bool firstConnectionSuccess = false;
     GlucoseReadings glucoseReadings;
     TreatmentBuffer treatments;
